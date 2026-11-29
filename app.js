@@ -1,0 +1,112 @@
+(function () {
+  const $app = document.getElementById('app');
+  const K = { course: 'ec.course', hw: n => 'ec.hw.' + n };
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const store = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} }, del: k => { try { localStorage.removeItem(k); } catch (e) {} } };
+  const sunflower = `<svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><g fill="#f4b400">${Array.from({ length: 12 }, (_, i) => `<ellipse cx="32" cy="12" rx="6" ry="11" transform="rotate(${i * 30} 32 32)"/>`).join('')}</g><circle cx="32" cy="32" r="11" fill="#5c3a16"/></svg>`;
+
+  async function sha256(s) {
+    const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
+    return Array.from(new Uint8Array(b)).map(x => x.toString(16).padStart(2, '0')).join('');
+  }
+  const course = () => COURSES[store.get(K.course)];
+  let deferredInstall = null;
+  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredInstall = e; render(); });
+
+  function loginView() {
+    const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+    $app.innerHTML = `<main class="login"><div class="card login-card">${sunflower}<h1>The English Corner</h1><p class="muted">مع Mr. Ali Hamdan</p>
+      <form id="f"><label for="code">اكتب كود الكورس</label><input id="code" autocomplete="off" autocapitalize="characters" dir="ltr" placeholder="XXXX-0000" required>
+      <p id="err" class="err" role="alert"></p><button class="btn" type="submit">دخول</button></form>
+      <p class="muted small">الكود وصلك من مستر علي. لو معاكش كود كلمه على واتساب.</p>
+      ${ios ? '<p class="muted small">لإضافة التطبيق على الآيفون: زر المشاركة ثم "إضافة إلى الشاشة الرئيسية".</p>' : ''}
+      <a class="link" href="${LINKS.whatsapp}" target="_blank" rel="noopener">واتساب مستر علي</a></div></main>`;
+    document.getElementById('f').onsubmit = async e => {
+      e.preventDefault();
+      const v = document.getElementById('code').value.toUpperCase().replace(/\s+/g, '');
+      let h = ''; try { h = await sha256(v); } catch (x) {}
+      if (COURSES[h]) { store.set(K.course, h); location.hash = '#/lessons'; render(); }
+      else document.getElementById('err').textContent = 'الكود غلط، راجع الكود وجرب تاني.';
+    };
+  }
+
+  function shell(tab, title, body, back) {
+    const c = course();
+    const tabs = c.lessons ? [['lessons', 'الدروس', '🎧'], ['quizzes', 'الكويزات', '✅'], ['homework', 'الواجبات', '📝'], ['feed', 'المقالات', '📰']] : [['lessons', 'الدروس', '🎧'], ['feed', 'المقالات', '📰']];
+    $app.innerHTML = `<header class="top">${back ? `<a class="back" href="${back}" aria-label="رجوع">‹</a>` : sunflower}<div class="ttl"><b>${esc(title)}</b><span>${esc(c.name)}</span></div>
+      <button class="ghost" id="more" aria-label="القائمة">⋮</button></header>
+      <main class="page">${body}</main>
+      <nav class="tabs">${tabs.map(t => `<a href="#/${t[0]}" class="${t[0] === tab ? 'on' : ''}"><i>${t[2]}</i>${t[1]}</a>`).join('')}</nav>
+      <div id="menu" class="menu" hidden>${deferredInstall ? '<button class="btn small" id="inst">تثبيت التطبيق</button>' : ''}<a class="btn small alt" href="${LINKS.telegram}" target="_blank" rel="noopener">قناة التليجرام</a><a class="btn small alt" href="${LINKS.site}" target="_blank" rel="noopener">الموقع</a><button class="btn small alt" id="out">تسجيل الخروج</button></div>`;
+    document.getElementById('more').onclick = () => { const m = document.getElementById('menu'); m.hidden = !m.hidden; };
+    document.getElementById('out').onclick = () => { store.del(K.course); location.hash = ''; render(); };
+    const i = document.getElementById('inst'); if (i) i.onclick = async () => { deferredInstall.prompt(); deferredInstall = null; render(); };
+    window.scrollTo(0, 0);
+  }
+
+  const score = n => { const s = store.get(K.hw(n)); return s === null ? null : +s; };
+
+  function lessonsView() {
+    if (!course().lessons) return shell('lessons', 'الدروس', `<div class="card empty">${sunflower}<h2>الدروس قريبًا</h2><p>دروس كورس STEP هتتضاف هنا. في الوقت ده تقدر تتابع المقالات من تبويب "المقالات".</p></div>`);
+    shell('lessons', 'الدروس', LESSONS.map(l => `<a class="card row" href="#/lesson/${l.id}"><span class="num">${l.id}</span><span class="grow"><b dir="ltr" class="en">${esc(l.t)}</b><small>${esc(l.ar)}</small></span>${score(l.id) !== null ? '<span class="badge">✓</span>' : ''}<span class="chev">›</span></a>`).join(''));
+  }
+
+  function lessonView(id) {
+    const l = LESSONS.find(x => x.id === +id); if (!l) return lessonsView();
+    const q = l.quiz.map(i => QUIZZES[i]);
+    const body = `<div class="card"><h2 dir="ltr" class="en">${esc(l.t)}</h2><p class="muted">${esc(l.ar)}</p></div>
+      ${l.audio ? `<div class="card"><h3>🎧 الدرس الصوتي</h3><audio controls preload="none" src="${AUDIO(l.audio)}"></audio><a class="link" href="${DRIVE(l.audio)}" target="_blank" rel="noopener">لو الصوت مش شغال افتحه من هنا</a></div>` : '<div class="card"><h3>🎧 الدرس الصوتي</h3><p class="muted">قريبًا.</p></div>'}
+      ${l.videos.map(v => `<div class="card"><h3>🎬 ${esc(v[0])}</h3><div class="vid"><iframe src="${PREVIEW(v[1])}" allow="autoplay" allowfullscreen loading="lazy" title="${esc(v[0])}"></iframe></div><a class="link" href="${DRIVE(v[1])}" target="_blank" rel="noopener">افتح الفيديو في صفحة لوحده</a></div>`).join('')}
+      <a class="card row" href="${DRIVE(l.pdf)}" target="_blank" rel="noopener"><span class="num">📄</span><span class="grow"><b>ملخص الدرس (PDF)</b><small>للمذاكرة والمراجعة</small></span><span class="chev">›</span></a>
+      <a class="card row" href="#/hw/${l.id}"><span class="num">📝</span><span class="grow"><b>واجب الدرس</b><small>${esc(l.hwTitle)}${score(l.id) !== null ? ' • أفضل نتيجة ' + score(l.id) + '/' + l.hw.length : ''}</small></span><span class="chev">›</span></a>
+      ${q.map(z => `<a class="card row" href="${z.u}" target="_blank" rel="noopener"><span class="num">✅</span><span class="grow"><b>${esc(z.t)}</b><small>اكتب اسمك وجاوب</small></span><span class="chev">›</span></a>`).join('')}`;
+    shell('lessons', l.t, body, '#/lessons');
+  }
+
+  function quizzesView() {
+    shell('quizzes', 'الكويزات', `<p class="muted pad">اكتب اسمك في أول الكويز وجاوب. النتيجة بتوصل لمستر علي.</p>` + QUIZZES.map(z => `<a class="card row" href="${z.u}" target="_blank" rel="noopener"><span class="num">✅</span><span class="grow"><b>${esc(z.t)}</b></span><span class="chev">›</span></a>`).join(''));
+  }
+
+  function homeworkView() {
+    shell('homework', 'الواجبات', LESSONS.map(l => `<a class="card row" href="#/hw/${l.id}"><span class="num">${l.id}</span><span class="grow"><b>${esc(l.hwTitle)}</b><small dir="ltr" class="en">${esc(l.t)}</small></span>${score(l.id) !== null ? `<span class="badge">${score(l.id)}/${l.hw.length}</span>` : ''}<span class="chev">›</span></a>`).join(''));
+  }
+
+  function hwView(id) {
+    const l = LESSONS.find(x => x.id === +id); if (!l) return homeworkView();
+    const ans = {};
+    const body = `<div class="card"><p>${esc(l.hwNote)}</p></div>` + l.hw.map((q, i) => `<div class="card q" data-i="${i}"><p class="qp" dir="ltr">${i + 1}. ${esc(q[0])}</p><div class="opts" dir="ltr">${q[1].map((o, j) => `<button type="button" class="opt" data-j="${j}">${esc(o)}</button>`).join('')}</div></div>`).join('') +
+      `<button class="btn" id="chk">شوف النتيجة</button><div id="res"></div>`;
+    shell('homework', l.hwTitle, body, '#/lesson/' + l.id);
+    document.querySelectorAll('.q').forEach(el => el.querySelectorAll('.opt').forEach(b => b.onclick = () => {
+      el.querySelectorAll('.opt').forEach(x => x.classList.remove('sel')); b.classList.add('sel'); ans[el.dataset.i] = +b.dataset.j;
+    }));
+    document.getElementById('chk').onclick = () => {
+      let s = 0;
+      document.querySelectorAll('.q').forEach(el => {
+        const i = +el.dataset.i, q = l.hw[i];
+        el.querySelectorAll('.opt').forEach((b, j) => { b.classList.remove('ok', 'bad'); if (j === q[2]) b.classList.add('ok'); else if (ans[i] === j) b.classList.add('bad'); });
+        if (ans[i] === q[2]) s++;
+      });
+      const best = Math.max(s, score(l.id) || 0); store.set(K.hw(l.id), best);
+      const msg = s === l.hw.length ? 'ممتاز! كله صح 🌻' : s >= l.hw.length / 2 ? 'كويس! راجع الغلط وجرب تاني.' : 'راجع الدرس وجرب تاني.';
+      document.getElementById('res').innerHTML = `<div class="card result"><b>${s} / ${l.hw.length}</b><p>${msg}</p><a class="btn alt" href="#/hw/${l.id}">حاول تاني</a></div>`;
+      document.getElementById('res').scrollIntoView({ behavior: 'smooth' });
+    };
+  }
+
+  function feedView() {
+    shell('feed', 'المقالات', ARTICLES.map(a => `<article class="card post"><div class="meta"><span class="chip">${esc(a.n)}</span><time>${esc(a.date)}</time></div><h2>${esc(a.t)}</h2>
+      <div class="imgs">${a.imgs.map(i => `<a href="${THUMB(i)}" target="_blank" rel="noopener"><img loading="lazy" src="${THUMB(i)}" alt="${esc(a.t)}"></a>`).join('')}</div>
+      <a class="link" href="https://docs.google.com/document/d/${a.doc}/view" target="_blank" rel="noopener">اقرأ المقال كنص</a></article>`).join('') +
+      `<a class="card row" href="${LINKS.telegram}" target="_blank" rel="noopener"><span class="num">✈️</span><span class="grow"><b>تابع قناة التليجرام</b><small>دروس ونصائح وكويزات جديدة</small></span><span class="chev">›</span></a>`);
+  }
+
+  function render() {
+    if (!course()) return loginView();
+    const [, r, id] = (location.hash || '#/lessons').split('/');
+    ({ lessons: lessonsView, lesson: () => lessonView(id), quizzes: () => course().lessons ? quizzesView() : lessonsView(), homework: () => course().lessons ? homeworkView() : lessonsView(), hw: () => course().lessons ? hwView(id) : lessonsView(), feed: feedView }[r] || lessonsView)();
+  }
+  window.addEventListener('hashchange', render);
+  render();
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+})();
