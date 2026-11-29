@@ -32,7 +32,7 @@
 
   function shell(tab, title, body, back) {
     const c = course();
-    const tabs = c.lessons ? [['lessons', 'الدروس', '🎧'], ['quizzes', 'الكويزات', '✅'], ['homework', 'الواجبات', '📝'], ['feed', 'المقالات', '📰']] : [['lessons', 'الدروس', '🎧'], ['feed', 'المقالات', '📰']];
+    const tabs = c.lessons ? [['lessons', 'الدروس', '🎧'], ['quizzes', 'الكويزات', '✅'], ['homework', 'الواجبات', '📝'], ['feed', 'المقالات', '📰'], ['tips', 'نصائح', '💡'], ['reels', 'ريلز', '🎬']] : [['lessons', 'الدروس', '🎧'], ['feed', 'المقالات', '📰'], ['tips', 'نصائح', '💡'], ['reels', 'ريلز', '🎬']];
     $app.innerHTML = `<header class="top">${back ? `<a class="back" href="${back}" aria-label="رجوع">‹</a>` : sunflower}<div class="ttl"><b>${esc(title)}</b><span>${esc(c.name)}</span></div>
       <button class="ghost" id="more" aria-label="القائمة">⋮</button></header>
       <main class="page">${installBar(tab)}${body}</main>
@@ -124,10 +124,17 @@
     shell('lessons', 'ملخص: ' + l.t, `<p class="muted pad">كبّر الصفحة بصباعين للقراءة.</p>` + body, '#/lesson/' + l.id);
   }
 
+  function tipsView() {
+    shell('tips', 'نصائح سريعة', `<p class="muted pad">كروت نصائح سريعة. اضغط على الصورة لتكبيرها.</p><div class="imgs">` + TIPS.map(t => `<div class="card"><h3 dir="ltr" class="en">💡 ${esc(t[0])}</h3><a href="${t[1]}" target="_blank" rel="noopener"><img loading="lazy" src="${t[1]}" alt="${esc(t[0])}"></a></div>`).join('') + `</div>`);
+  }
+  function reelsView() {
+    shell('reels', 'ريلز وفيديوهات قصيرة', `<p class="muted pad">فيديوهات قصيرة بتشرح قاعدة في دقيقة.</p>` + REELS.map(v => `<div class="card"><h3>🎬 ${esc(v[0])}</h3><div class="vid shortv"><video controls playsinline preload="metadata" src="${v[1]}" title="${esc(v[0])}"></video></div></div>`).join(''));
+  }
+
   function render() {
     if (!course()) return loginView();
     const [, r, id] = (location.hash || '#/lessons').split('/');
-    ({ lessons: lessonsView, lesson: () => lessonView(id), quizzes: () => course().lessons ? quizzesView() : lessonsView(), homework: () => course().lessons ? homeworkView() : lessonsView(), hw: () => course().lessons ? hwView(id) : lessonsView(), qz: () => course().lessons ? qzView(id) : lessonsView(), feed: feedView, pdf: () => course().lessons ? pdfView(id) : lessonsView() }[r] || lessonsView)();
+    ({ lessons: lessonsView, lesson: () => lessonView(id), quizzes: () => course().lessons ? quizzesView() : lessonsView(), homework: () => course().lessons ? homeworkView() : lessonsView(), hw: () => course().lessons ? hwView(id) : lessonsView(), qz: () => course().lessons ? qzView(id) : lessonsView(), feed: feedView, tips: tipsView, reels: reelsView, pdf: () => course().lessons ? pdfView(id) : lessonsView() }[r] || lessonsView)();
   }
   window.addEventListener('hashchange', render);
   render();
