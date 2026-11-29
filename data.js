@@ -45,7 +45,7 @@ const LESSONS = [
     hwTitle: "a / an / the", hwNote: "افتكر: القاعدة بالصوت مش بالحرف (an hour / a university).",
     hw: [["___ apple", ["a", "an", "the"], 1], ["___ book", ["a", "an", "the"], 0], ["___ hour", ["a", "an", "the"], 1], ["___ university", ["a", "an", "the"], 0],
          ["He is ___ honest man.", ["a", "an", "the"], 1], ["I saw a movie. ___ movie was great.", ["A", "An", "The"], 2], ["___ sun is hot.", ["A", "An", "The"], 2], ["She is ___ engineer.", ["a", "an", "the"], 1]] },
-  { id: 5, t: "Present Simple", ar: "المضارع البسيط", audio: "1EsdN9ar9pYm2w-UzFN1gFYxTRCd7lqoW", audios: [["", "aud5.mp3"]],
+  { id: 5, t: "Present Simple", ar: "المضارع البسيط", audio: "1EsdN9ar9pYm2w-UzFN1gFYxTRCd7lqoW", audios: [["الجزء الأول", "aud5a.mp3"], ["الجزء الثاني", "aud5b.mp3"]],
     videos: [], pdf: "19H7b8HnV6pCuGA-isqc9_rlU25tShB07", quiz: [6],
     hwTitle: "Present Simple", hwNote: "اختار الإجابة الصح.",
     hw: [["She ___ to school every day.", ["go", "goes", "going"], 1], ["They ___ football on Fridays.", ["plays", "play", "playing"], 1], ["He ___ not like tea.", ["do", "does", "is"], 1], ["___ you work here?", ["Do", "Does", "Are"], 0],
