@@ -1,0 +1,68 @@
+const DRIVE = id => `https://drive.google.com/file/d/${id}/view`;
+const PREVIEW = id => `https://drive.google.com/file/d/${id}/preview`;
+const AUDIO = id => `https://drive.google.com/uc?export=download&id=${id}`;
+const THUMB = id => `https://drive.google.com/thumbnail?id=${id}&sz=w1200`;
+const FORM = s => `https://docs.google.com/forms/d/e/${s}/viewform`;
+
+const COURSES = {
+  "e81b7b48333ea0576aa2a0df898f43ad408dfa8fd7efe65b7221abd123447138": { id: "zero", name: "الإنجليزي من الصفر", sub: "English from Zero", lessons: true },
+  "ede0555d58f37339ee5bdb8ef1345db37873febbc0e8523bfa3757ee047f27a0": { id: "step", name: "كورس STEP", sub: "STEP Course", lessons: false }
+};
+
+const QUIZZES = [
+  { t: "كويز 1: Introduction", u: FORM("1FAIpQLSdzk8aCfbcXpJQoRUjCpSD71OSJaQgUspcFCguKROdeTf0Lfw") },
+  { t: "كويز 2: Reading", u: FORM("1FAIpQLSe0UJde86dCQ_-sFoOf6NUrWwa4PKysEKw8MPtcKT7WIgMa5Q") },
+  { t: "كويز 3: Verb to Be", u: FORM("1FAIpQLSdprvU9SmngLUApUYGF5F6EqRzGb0zPKwQ05Das9686kNCj3g") },
+  { t: "كويز 4: Articles (A, An, The)", u: FORM("1FAIpQLSfUYy3EGFKcBTtlfAfLpPw7oMvnFjjceV42Wp09tFW0_vjyFw") },
+  { t: "كويز 5: Letters & Spelling", u: FORM("1FAIpQLSeTLQtzFymOZq5ErFDpb-OB1WgKnTtyBuQC010QF8SHgy6mIw") },
+  { t: "كويز 6: Start Your Language Journey", u: FORM("1FAIpQLSdCOwVsyx9VCGe51-JctiICJueySJHkmEdfDNxPLM5r3Xo3UQ") },
+  { t: "كويز 7: Present Simple", u: FORM("1FAIpQLSff6kbB0csgcgt3vzQj3QZUIIEqYn-QA13JGS8uEngxIEfsHA") },
+  { t: "كويز 8: Prepositions (in / on / at)", u: FORM("1FAIpQLSdAr7hs7abiNLbxpVvhH8BY-vJqIOwLBGoRa7p3lxhZxbMfdw") }
+];
+
+// hw: [prompt, [options], answerIndex]
+const LESSONS = [
+  { id: 1, t: "Introduction", ar: "مقدمة رحلتنا مع اللغة", audio: "1a5yeJ9jVK0VNm-MBJVeOHMygYWZTy4am",
+    videos: [["Introduction", "1iFaiDrs7z-HC7xnkhwZSbuLCI7_DKa1h"]],
+    pdf: "1uvOc8mPcWxyp1wxYq_6ucqyR3Yarz-66", quiz: [0, 5],
+    hwTitle: "كلمات جسم الإنسان", hwNote: "اختار الكلمة الإنجليزية الصح. بعد كده اسمع الدرس تاني وكرر كل كلمة بصوت مسموع.",
+    hw: [["يد", ["hand", "head", "hair"], 0], ["رأس", ["hand", "head", "heart"], 1], ["أنف", ["nose", "neck", "knee"], 0], ["قدم", ["face", "foot", "finger"], 1],
+         ["عين", ["ear", "eye", "arm"], 1], ["أذن", ["leg", "eye", "ear"], 2], ["فم", ["mouse", "month", "mouth"], 2], ["ركبة", ["nose", "knee", "neck"], 1]] },
+  { id: 2, t: "Reading", ar: "ليه القراءة؟ وإزاي نقرأ صح؟", audio: "18T6wr-Y87uBYtuBd9-6nfoR8_Hb6F7EL",
+    videos: [["Reading - Part 1", "1z5LYWEJrCYBvc28g6q9E2k1WxMAhqXWs"], ["Reading - Part 2", "1TrZg1pUAE6S6VP4O4ehd6MrY09QiCeNm"]],
+    pdf: "1aLRcCG7tLBtlzrIfsBZNTqPdR8SzHpuC", quiz: [1, 4],
+    hwTitle: "الحروف المركبة", hwNote: "اختار الحروف المركبة اللي تكمل الكلمة. اقرأ كل كلمة بصوت مسموع بعد ما تحلها.",
+    hw: [["___op  (shop)", ["sh", "ch", "th"], 0], ["___air  (chair)", ["ch", "ph", "ng"], 0], ["___ree  (three)", ["th", "sh", "ck"], 0], ["___one  (phone)", ["ng", "ph", "ch"], 1],
+         ["du___  (duck)", ["ck", "sh", "th"], 0], ["si___  (sing)", ["ch", "ng", "ph"], 1], ["We are ___inking. (نفكر)", ["th", "s", "sh"], 0], ["We are ___inking. (نغرق)", ["th", "s", "ch"], 1]] },
+  { id: 3, t: "Verb to Be", ar: "am / is / are", audio: "1qaBD3fAESBy051CKuTWJNUTSEYx-GUlY",
+    videos: [["Verb to Be - Part 1", "1x8Ub9hSLkQtJYnusZw9N9qOY8w5d5CXX"], ["Verb to Be - Part 2", "1g2prfcIZjU8FBVfGnWZvnl3DDR1l4-pI"]],
+    pdf: "168qy5sOQxnzyP2KzYWRkFfZXkEWuG_l6", quiz: [2],
+    hwTitle: "am / is / are", hwNote: "اختار am أو is أو are.",
+    hw: [["I ___ a teacher.", ["am", "is", "are"], 0], ["She ___ happy.", ["am", "is", "are"], 1], ["They ___ students.", ["am", "is", "are"], 2], ["We ___ in Cairo.", ["am", "is", "are"], 2],
+         ["He ___ my brother.", ["am", "is", "are"], 1], ["It ___ a book.", ["am", "is", "are"], 1], ["You ___ late.", ["am", "is", "are"], 2], ["The books ___ on the table.", ["am", "is", "are"], 2]] },
+  { id: 4, t: "Articles (A, An, The)", ar: "a / an / the", audio: "1pNn6wjS2vrhXSG6i0ASh-fYWsfpfH8YO",
+    videos: [], pdf: "1FtQoCeTvMFWQAclc5TSlkiMoi8DMQlz2", quiz: [3],
+    hwTitle: "a / an / the", hwNote: "افتكر: القاعدة بالصوت مش بالحرف (an hour / a university).",
+    hw: [["___ apple", ["a", "an", "the"], 1], ["___ book", ["a", "an", "the"], 0], ["___ hour", ["a", "an", "the"], 1], ["___ university", ["a", "an", "the"], 0],
+         ["He is ___ honest man.", ["a", "an", "the"], 1], ["I saw a movie. ___ movie was great.", ["A", "An", "The"], 2], ["___ sun is hot.", ["A", "An", "The"], 2], ["She is ___ engineer.", ["a", "an", "the"], 1]] },
+  { id: 5, t: "Present Simple", ar: "المضارع البسيط", audio: "1EsdN9ar9pYm2w-UzFN1gFYxTRCd7lqoW",
+    videos: [], pdf: "19H7b8HnV6pCuGA-isqc9_rlU25tShB07", quiz: [6],
+    hwTitle: "Present Simple", hwNote: "اختار الإجابة الصح.",
+    hw: [["She ___ to school every day.", ["go", "goes", "going"], 1], ["They ___ football on Fridays.", ["plays", "play", "playing"], 1], ["He ___ not like tea.", ["do", "does", "is"], 1], ["___ you work here?", ["Do", "Does", "Are"], 0],
+         ["My father ___ TV in the evening.", ["watch", "watches", "watchs"], 1], ["Does she ___ English?", ["speak", "speaks", "speaking"], 0], ["The sun ___ in the east.", ["rise", "rises", "rising"], 1], ["I ___ coffee every morning.", ["drinks", "drink", "drinking"], 1]] },
+  { id: 6, t: "Prepositions (in / on / at)", ar: "حروف الجر", audio: null,
+    videos: [], pdf: "1bupYp1NRv_6q1UvNMvTMy4qlEsMPcYA5", quiz: [7],
+    hwTitle: "in / on / at", hwNote: "اختار حرف الجر الصح.",
+    hw: [["I wake up ___ 7 o'clock.", ["in", "on", "at"], 2], ["My birthday is ___ July.", ["in", "on", "at"], 0], ["See you ___ Monday.", ["in", "on", "at"], 1], ["He lives ___ Cairo.", ["in", "on", "at"], 0],
+         ["The book is ___ the table.", ["in", "on", "at"], 1], ["She is ___ home.", ["in", "on", "at"], 2], ["We study ___ the morning.", ["in", "on", "at"], 0], ["She was born ___ 1998.", ["in", "on", "at"], 0]] }
+];
+
+const ARTICLES = [
+  { date: "نوفمبر 2026", t: "ازاي أبدأ رحلتي في تعلم اللغة؟", n: "المقال الثاني",
+    imgs: ["1OP2NKR8TWZKOECUQ4lEXJxlIdd0pGMQz", "1KnRRL-b6AE9IV9sXp-V9KDjOQAWBO3Ow", "15IHRC-Mfn1u-zEFeqQQ01AUYopR6gjbX"],
+    doc: "1UbTxb60MTn1C-QDsW2y09G6d9XbsZcyX380usPobEkE" },
+  { date: "نوفمبر 2026", t: "الحروف وأصواتها: أول خطوة", n: "المقال الأول",
+    imgs: ["1sJVc1sqhOd8Mz5QrrVkI-8eANr1_15Po", "1L-Jc8f2XESwUQle1VAKl8pd96PTXfD5q", "1Qv5qkuxYWnAypLYOfloARTek4Op_pbrL"],
+    doc: "1OgI3uMpjCqT2yj0nB_Uy80gAXCnz0KQU5sWNuDB50rw" }
+];
+const LINKS = { telegram: "https://t.me/englishcorner1998", whatsapp: "https://wa.me/201034660220", site: "https://sites.google.com/view/theenglishcorner-mrali" };
