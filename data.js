@@ -74,5 +74,6 @@ const TIPS = [
 const REELS = [
   ['Make vs Do', 'reel1.mp4'], ['Say vs Tell', 'reel2.mp4'], ['in / on / at', 'reel3.mp4'],
   ['Subject Pronouns', 'reel4.mp4'], ['Do vs Does', 'reel5.mp4'], ['Plural Nouns', 'reel6.mp4'],
-  ['قصة المزاد: a / an / the', 'reel7.mp4'], ['قرية am / is / are', 'reel8.mp4'], ['Mr. Ali: Pronouns', 'reel9.mp4']
+  ['قصة المزاد: a / an / the', 'reel7.mp4'], ['قرية am / is / are', 'reel8.mp4'], ['Mr. Ali: Pronouns', 'reel9.mp4'],
+  ['Much vs Many', 'reel10.mp4'], ['Since vs For', 'reel11.mp4'], ['Few vs A few', 'reel12.mp4']
 ];
