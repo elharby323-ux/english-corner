@@ -37,7 +37,7 @@
       <button class="ghost" id="more" aria-label="القائمة">⋮</button></header>
       <main class="page">${installBar(tab)}${body}</main>
       <nav class="tabs">${tabs.map(t => `<a href="#/${t[0]}" class="${t[0] === tab ? 'on' : ''}"><i>${t[2]}</i>${t[1]}</a>`).join('')}</nav>
-      <div id="menu" class="menu" hidden>${deferredInstall ? '<button class="btn small" id="inst">تثبيت التطبيق</button>' : ''}<a class="btn small alt" href="${LINKS.telegram}" target="_blank" rel="noopener">قناة التليجرام</a><a class="btn small alt" href="${LINKS.site}" target="_blank" rel="noopener">الموقع</a><button class="btn small alt" id="out">تسجيل الخروج</button></div>`;
+      <div id="menu" class="menu" hidden>${deferredInstall ? '<button class="btn small" id="inst">تثبيت التطبيق</button>' : ''}<a class="btn small alt" href="${LINKS.telegram}" target="_blank" rel="noopener">قناة التليجرام</a><button class="btn small alt" id="out">تسجيل الخروج</button></div>`;
     document.getElementById('more').onclick = () => { const m = document.getElementById('menu'); m.hidden = !m.hidden; };
     document.getElementById('out').onclick = () => { store.del(K.course); location.hash = ''; render(); };
     const i = document.getElementById('inst'); if (i) i.onclick = async () => { deferredInstall.prompt(); deferredInstall = null; render(); };
@@ -67,7 +67,7 @@
     const body = `<div class="card"><h2 dir="ltr" class="en">${esc(l.t)}</h2><p class="muted">${esc(l.ar)}</p></div>
       ${l.audios ? l.audios.map(x => `<div class="card player"><div class="phead">${sunflower}<div><b>الدرس الصوتي ${esc(x[0])}</b><small>The English Corner</small></div></div><audio controls preload="metadata" src="${x[1]}"></audio><div class="speed" role="group" aria-label="السرعة">${[1, 1.25, 1.5].map(s => `<button type="button" class="sp${s === 1 ? ' on' : ''}" data-s="${s}">${s}x</button>`).join('')}</div></div>`).join('') : '<div class="card"><h3>🎧 الدرس الصوتي</h3><p class="muted">قريبًا.</p></div>'}
       ${l.videos.map(v => `<div class="card"><h3>🎬 ${esc(v[0])}</h3><div class="vid"><video controls playsinline preload="metadata" src="${v[1]}" title="${esc(v[0])}"></video></div></div>`).join('')}
-      <a class="card row" href="${DRIVE(l.pdf)}" target="_blank" rel="noopener"><span class="num">📄</span><span class="grow"><b>ملخص الدرس (PDF)</b><small>للمذاكرة والمراجعة</small></span><span class="chev">›</span></a>
+      <a class="card row" href="#/pdf/${l.id}"><span class="num">📄</span><span class="grow"><b>ملخص الدرس (PDF)</b><small>للمذاكرة والمراجعة</small></span><span class="chev">›</span></a>
       <a class="card row" href="#/hw/${l.id}"><span class="num">📝</span><span class="grow"><b>واجب الدرس</b><small>${esc(l.hwTitle)}${score(l.id) !== null ? ' • أفضل نتيجة ' + score(l.id) + '/' + l.hw.length : ''}</small></span><span class="chev">›</span></a>
       ${q.map(z => `<a class="card row" href="#/qz/${QUIZZES.indexOf(z) + 1}"><span class="num">✅</span><span class="grow"><b>${esc(z.t)}</b><small>جاوب وشوف نتيجتك</small></span><span class="chev">›</span></a>`).join('')}`;
     shell('lessons', l.t, body, '#/lessons');
@@ -89,7 +89,7 @@
     const ans = {};
     const body = `<div class="card"><p>${esc(l.hwNote)}</p></div>` + l.hw.map((q, i) => `<div class="card q" data-i="${i}"><p class="qp" dir="auto">${i + 1}. ${esc(q[0])}</p><div class="opts" dir="auto">${q[1].map((o, j) => `<button type="button" class="opt" data-j="${j}">${esc(o)}</button>`).join('')}</div></div>`).join('') +
       `<button class="btn" id="chk">شوف النتيجة</button><div id="res"></div>`;
-    shell(isQ ? 'quizzes' : 'homework', l.hwTitle, body + (isQ ? `<a class="link" href="${QUIZZES[id - 1].u}" target="_blank" rel="noopener">افتح الكويز الأصلي (Google Form)</a>` : ''), isQ ? '#/quizzes' : '#/lesson/' + l.id);
+    shell(isQ ? 'quizzes' : 'homework', l.hwTitle, body + '', isQ ? '#/quizzes' : '#/lesson/' + l.id);
     document.querySelectorAll('.q').forEach(el => el.querySelectorAll('.opt').forEach(b => b.onclick = () => {
       el.querySelectorAll('.opt').forEach(x => x.classList.remove('sel')); b.classList.add('sel'); ans[el.dataset.i] = +b.dataset.j;
     }));
@@ -111,16 +111,23 @@
   function qzView(id) { testView(id, 'qz'); }
 
   function feedView() {
-    shell('feed', 'المقالات', ARTICLES.map(a => `<article class="card post"><div class="meta"><span class="chip">${esc(a.n)}</span><time>${esc(a.date)}</time></div><h2>${esc(a.t)}</h2>
-      <div class="imgs">${a.imgs.map(i => `<a href="${THUMB(i)}" target="_blank" rel="noopener"><img loading="lazy" src="${THUMB(i)}" alt="${esc(a.t)}"></a>`).join('')}</div>
-      <a class="link" href="https://docs.google.com/document/d/${a.doc}/view" target="_blank" rel="noopener">اقرأ المقال كنص</a></article>`).join('') +
+    shell('feed', 'المقالات', ARTICLES.map((a, k) => `<article class="card post"><div class="meta"><span class="chip">${esc(a.n)}</span><time>${esc(a.date)}</time></div><h2>${esc(a.t)}</h2>
+      <div class="imgs">${a.imgs.map(i => `<img loading="lazy" src="${i}" alt="${esc(a.t)}">`).join('')}</div>
+      <details class="atext"><summary class="link">اقرأ المقال كنص</summary><div class="artxt">${esc(a.text).replace(/\n/g, '<br>')}</div></details></article>`).join('') +
       `<a class="card row" href="${LINKS.telegram}" target="_blank" rel="noopener"><span class="num">✈️</span><span class="grow"><b>تابع قناة التليجرام</b><small>دروس ونصائح وكويزات جديدة</small></span><span class="chev">›</span></a>`);
+  }
+
+  function pdfView(id) {
+    const l = LESSONS.find(x => x.id === +id); if (!l) return lessonsView();
+    const n = PDFPAGES[id - 1];
+    const body = Array.from({ length: n }, (_, i) => `<img class="pdfp" loading="lazy" src="s${id}-${i + 1}.jpg" alt="ملخص ${esc(l.t)} صفحة ${i + 1}">`).join('');
+    shell('lessons', 'ملخص: ' + l.t, `<p class="muted pad">كبّر الصفحة بصباعين للقراءة.</p>` + body, '#/lesson/' + l.id);
   }
 
   function render() {
     if (!course()) return loginView();
     const [, r, id] = (location.hash || '#/lessons').split('/');
-    ({ lessons: lessonsView, lesson: () => lessonView(id), quizzes: () => course().lessons ? quizzesView() : lessonsView(), homework: () => course().lessons ? homeworkView() : lessonsView(), hw: () => course().lessons ? hwView(id) : lessonsView(), qz: () => course().lessons ? qzView(id) : lessonsView(), feed: feedView }[r] || lessonsView)();
+    ({ lessons: lessonsView, lesson: () => lessonView(id), quizzes: () => course().lessons ? quizzesView() : lessonsView(), homework: () => course().lessons ? homeworkView() : lessonsView(), hw: () => course().lessons ? hwView(id) : lessonsView(), qz: () => course().lessons ? qzView(id) : lessonsView(), feed: feedView, pdf: () => course().lessons ? pdfView(id) : lessonsView() }[r] || lessonsView)();
   }
   window.addEventListener('hashchange', render);
   render();
