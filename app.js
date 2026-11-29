@@ -35,15 +35,24 @@
     const tabs = c.lessons ? [['lessons', 'الدروس', '🎧'], ['quizzes', 'الكويزات', '✅'], ['homework', 'الواجبات', '📝'], ['feed', 'المقالات', '📰']] : [['lessons', 'الدروس', '🎧'], ['feed', 'المقالات', '📰']];
     $app.innerHTML = `<header class="top">${back ? `<a class="back" href="${back}" aria-label="رجوع">‹</a>` : sunflower}<div class="ttl"><b>${esc(title)}</b><span>${esc(c.name)}</span></div>
       <button class="ghost" id="more" aria-label="القائمة">⋮</button></header>
-      <main class="page">${body}</main>
+      <main class="page">${installBar(tab)}${body}</main>
       <nav class="tabs">${tabs.map(t => `<a href="#/${t[0]}" class="${t[0] === tab ? 'on' : ''}"><i>${t[2]}</i>${t[1]}</a>`).join('')}</nav>
       <div id="menu" class="menu" hidden>${deferredInstall ? '<button class="btn small" id="inst">تثبيت التطبيق</button>' : ''}<a class="btn small alt" href="${LINKS.telegram}" target="_blank" rel="noopener">قناة التليجرام</a><a class="btn small alt" href="${LINKS.site}" target="_blank" rel="noopener">الموقع</a><button class="btn small alt" id="out">تسجيل الخروج</button></div>`;
     document.getElementById('more').onclick = () => { const m = document.getElementById('menu'); m.hidden = !m.hidden; };
     document.getElementById('out').onclick = () => { store.del(K.course); location.hash = ''; render(); };
     const i = document.getElementById('inst'); if (i) i.onclick = async () => { deferredInstall.prompt(); deferredInstall = null; render(); };
+    const i2 = document.getElementById('inst2'); if (i2) i2.onclick = async () => { deferredInstall.prompt(); deferredInstall = null; render(); };
     window.scrollTo(0, 0);
   }
 
+  const standalone = () => (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone;
+  function installBar(tab) {
+    if (tab !== 'lessons' || standalone()) return '';
+    const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+    const st = 'style="background:#f4b400;color:#14213d;border-radius:14px;padding:10px 14px;margin:0 0 12px;font-weight:700;display:flex;gap:10px;align-items:center;justify-content:space-between"';
+    if (deferredInstall) return `<div ${st}><span>📲 ثبّت التطبيق على موبايلك</span><button class="btn small" id="inst2" style="background:#14213d;color:#fff">ثبّت التطبيق</button></div>`;
+    return `<div ${st}><span>📲 ثبّت التطبيق: ${ios ? "من سفاري دوس زر المشاركة ثم 'إضافة إلى الشاشة الرئيسية'" : "من قائمة المتصفح ⋮ اختار 'تثبيت التطبيق' أو 'إضافة إلى الشاشة الرئيسية'"}</span></div>`;
+  }
   const qscore = n => { const s = store.get('ec.qz.' + n); return s === null ? null : +s; };
   const score = n => { const s = store.get(K.hw(n)); return s === null ? null : +s; };
 
