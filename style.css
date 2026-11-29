@@ -19,7 +19,7 @@ html,body{margin:0;background:var(--navy);color:var(--ink);font-family:"Noto Nas
 .chev{color:var(--yellow);font-size:28px;transform:scaleX(-1)}
 .badge{background:var(--yellow);color:var(--navy);border-radius:999px;padding:0 10px;font-weight:700;font-size:15px}
 audio{width:100%;margin:4px 0}
-.vid{position:relative;padding-top:56.25%;border-radius:12px;overflow:hidden;background:#000}.vid iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.vid{position:relative;padding-top:56.25%;border-radius:14px;overflow:hidden;background:#14213d;border:3px solid #f4b400;box-shadow:0 4px 14px rgba(11,31,58,.25)}.vid video{position:absolute;inset:0;width:100%;height:100%;background:#14213d;object-fit:contain}
 .link{display:inline-block;margin-top:8px;color:var(--navy);font-size:15px;text-decoration:underline;text-decoration-color:var(--yellow);text-underline-offset:4px}
 .tabs{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:720px;display:flex;background:var(--navy);padding-bottom:env(safe-area-inset-bottom);z-index:6}
 .tabs a{flex:1;text-align:center;color:#b8c0d4;text-decoration:none;font-size:13px;padding:8px 2px;line-height:1.3}.tabs i{display:block;font-style:normal;font-size:20px}
@@ -40,3 +40,5 @@ audio{width:100%;margin:4px 0}
 .chip{background:var(--navy);color:var(--yellow);border-radius:999px;padding:0 12px;font-size:14px}
 .imgs img{width:100%;display:block;border-radius:12px;margin:8px 0;background:#eee;min-height:120px}
 .empty{text-align:center;padding:30px 16px}.empty .logo{width:64px;height:64px}
+
+.player{background:#14213d;color:#fff9e8;border:2px solid #f4b400}.player .phead{display:flex;align-items:center;gap:10px;margin-bottom:8px}.player .phead .logo{width:38px;height:38px;flex:none}.player b{display:block;color:#f4b400}.player small{opacity:.8}.player audio{width:100%;height:44px;border-radius:22px;accent-color:#f4b400}.speed{display:flex;gap:8px;margin-top:8px;justify-content:center}.sp{border:1px solid #f4b400;background:transparent;color:#fff9e8;border-radius:16px;padding:4px 14px;font:inherit;font-size:.85rem}.sp.on{background:#f4b400;color:#14213d;font-weight:700}
