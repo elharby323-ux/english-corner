@@ -11,7 +11,7 @@
   }
   const course = () => COURSES[store.get(K.course)];
   let deferredInstall = null;
-  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredInstall = e; render(); });
+  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredInstall = e; const pl = document.querySelector('audio,video'); if (!pl || pl.paused) render(); });
 
   function loginView() {
     const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
@@ -65,12 +65,21 @@
     const l = LESSONS.find(x => x.id === +id); if (!l) return lessonsView();
     const q = l.quiz.map(i => QUIZZES[i]);
     const body = `<div class="card"><h2 dir="ltr" class="en">${esc(l.t)}</h2><p class="muted">${esc(l.ar)}</p></div>
-      ${l.audios ? l.audios.map(x => `<div class="card player"><div class="phead">${sunflower}<div><b>الدرس الصوتي ${esc(x[0])}</b><small>The English Corner</small></div></div><audio controls preload="metadata" src="${x[1]}"></audio><div class="speed" role="group" aria-label="السرعة">${[1, 1.25, 1.5].map(s => `<button type="button" class="sp${s === 1 ? ' on' : ''}" data-s="${s}">${s}x</button>`).join('')}</div></div>`).join('') : '<div class="card"><h3>🎧 الدرس الصوتي</h3><p class="muted">قريبًا.</p></div>'}
+      ${l.audios ? l.audios.map(x => `<div class="card player"><div class="phead">${sunflower}<div><b>الدرس الصوتي ${esc(x[0])}</b><small>The English Corner</small></div></div><audio controls preload="auto" src="${x[1]}"></audio><div class="abuf" hidden></div><div class="speed" role="group" aria-label="السرعة">${[1, 1.25, 1.5].map(s => `<button type="button" class="sp${s === 1 ? ' on' : ''}" data-s="${s}">${s}x</button>`).join('')}</div></div>`).join('') : '<div class="card"><h3>🎧 الدرس الصوتي</h3><p class="muted">قريبًا.</p></div>'}
       ${l.videos.map(v => `<div class="card"><h3>🎬 ${esc(v[0])}</h3><div class="vid"><video controls playsinline preload="metadata" src="${v[1]}" title="${esc(v[0])}"></video></div></div>`).join('')}
       <a class="card row" href="#/pdf/${l.id}"><span class="num">📄</span><span class="grow"><b>ملخص الدرس (PDF)</b><small>للمذاكرة والمراجعة</small></span><span class="chev">›</span></a>
       <a class="card row" href="#/hw/${l.id}"><span class="num">📝</span><span class="grow"><b>واجب الدرس</b><small>${esc(l.hwTitle)}${score(l.id) !== null ? ' • أفضل نتيجة ' + score(l.id) + '/' + l.hw.length : ''}</small></span><span class="chev">›</span></a>
       ${q.map(z => `<a class="card row" href="#/qz/${QUIZZES.indexOf(z) + 1}"><span class="num">✅</span><span class="grow"><b>${esc(z.t)}</b><small>جاوب وشوف نتيجتك</small></span><span class="chev">›</span></a>`).join('')}`;
     shell('lessons', l.t, body, '#/lessons');
+    document.querySelectorAll('.player').forEach(p => {
+      const au = p.querySelector('audio'), bf = p.querySelector('.abuf'); if (!au || !bf) return;
+      const show = m => { bf.hidden = !m; bf.textContent = m || ''; };
+      let t = null;
+      const retry = () => { const at = au.currentTime, pl = !au.paused; au.src = au.getAttribute('src'); au.load(); au.addEventListener('loadedmetadata', function f() { au.removeEventListener('loadedmetadata', f); try { au.currentTime = at; } catch (e) {} if (pl) au.play().catch(() => {}); }); };
+      au.addEventListener('waiting', () => { show('⏳ جاري التحميل... النت بطيء شوية'); clearTimeout(t); t = setTimeout(() => { if (au.readyState < 3 && !au.paused) retry(); }, 15000); });
+      ['playing', 'canplay', 'pause', 'ended'].forEach(ev => au.addEventListener(ev, () => { clearTimeout(t); if (ev === 'playing' || ev === 'canplay' || ev === 'ended') show(''); }));
+      au.addEventListener('error', () => { show('تعذّر التشغيل. جاري المحاولة تاني...'); setTimeout(retry, 2000); });
+    });
     document.querySelectorAll('.player').forEach(p => { const au = p.querySelector('audio'); p.querySelectorAll('.sp').forEach(b => b.onclick = () => { au.playbackRate = +b.dataset.s; p.querySelectorAll('.sp').forEach(x => x.classList.toggle('on', x === b)); }); });
   }
 
