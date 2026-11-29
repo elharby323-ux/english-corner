@@ -44,6 +44,7 @@
     window.scrollTo(0, 0);
   }
 
+  const qscore = n => { const s = store.get('ec.qz.' + n); return s === null ? null : +s; };
   const score = n => { const s = store.get(K.hw(n)); return s === null ? null : +s; };
 
   function lessonsView() {
@@ -59,24 +60,26 @@
       ${l.videos.map(v => `<div class="card"><h3>🎬 ${esc(v[0])}</h3><div class="vid"><iframe src="${PREVIEW(v[1])}" allow="autoplay" allowfullscreen loading="lazy" title="${esc(v[0])}"></iframe></div><a class="link" href="${DRIVE(v[1])}" target="_blank" rel="noopener">افتح الفيديو في صفحة لوحده</a></div>`).join('')}
       <a class="card row" href="${DRIVE(l.pdf)}" target="_blank" rel="noopener"><span class="num">📄</span><span class="grow"><b>ملخص الدرس (PDF)</b><small>للمذاكرة والمراجعة</small></span><span class="chev">›</span></a>
       <a class="card row" href="#/hw/${l.id}"><span class="num">📝</span><span class="grow"><b>واجب الدرس</b><small>${esc(l.hwTitle)}${score(l.id) !== null ? ' • أفضل نتيجة ' + score(l.id) + '/' + l.hw.length : ''}</small></span><span class="chev">›</span></a>
-      ${q.map(z => `<a class="card row" href="${z.u}" target="_blank" rel="noopener"><span class="num">✅</span><span class="grow"><b>${esc(z.t)}</b><small>اكتب اسمك وجاوب</small></span><span class="chev">›</span></a>`).join('')}`;
+      ${q.map(z => `<a class="card row" href="#/qz/${QUIZZES.indexOf(z) + 1}"><span class="num">✅</span><span class="grow"><b>${esc(z.t)}</b><small>جاوب وشوف نتيجتك</small></span><span class="chev">›</span></a>`).join('')}`;
     shell('lessons', l.t, body, '#/lessons');
   }
 
   function quizzesView() {
-    shell('quizzes', 'الكويزات', `<p class="muted pad">اكتب اسمك في أول الكويز وجاوب. النتيجة بتوصل لمستر علي.</p>` + QUIZZES.map(z => `<a class="card row" href="${z.u}" target="_blank" rel="noopener"><span class="num">✅</span><span class="grow"><b>${esc(z.t)}</b></span><span class="chev">›</span></a>`).join(''));
+    shell('quizzes', 'الكويزات', `<p class="muted pad">جاوب وشوف نتيجتك فورًا. بتتحفظ أفضل نتيجة.</p>` + QUIZZES.map((z, n) => `<a class="card row" href="#/qz/${n + 1}"><span class="num">✅</span><span class="grow"><b>${esc(z.t)}</b></span>${qscore(n + 1) !== null ? `<span class="badge">${qscore(n + 1)}/5</span>` : ''}<span class="chev">›</span></a>`).join(''));
   }
 
   function homeworkView() {
     shell('homework', 'الواجبات', LESSONS.map(l => `<a class="card row" href="#/hw/${l.id}"><span class="num">${l.id}</span><span class="grow"><b>${esc(l.hwTitle)}</b><small dir="ltr" class="en">${esc(l.t)}</small></span>${score(l.id) !== null ? `<span class="badge">${score(l.id)}/${l.hw.length}</span>` : ''}<span class="chev">›</span></a>`).join(''));
   }
 
-  function hwView(id) {
-    const l = LESSONS.find(x => x.id === +id); if (!l) return homeworkView();
+  function testView(id, kind) {
+    const l0 = LESSONS.find(x => x.id === +id); if (!l0) return kind === 'qz' ? quizzesView() : homeworkView();
+    const isQ = kind === 'qz'; const items = isQ ? QUIZQ[id - 1] : l0.hw; const sk = isQ ? ('ec.qz.' + id) : K.hw(id);
+    const l = { id: l0.id, hw: items, hwTitle: isQ ? QUIZZES[id - 1].t : l0.hwTitle, hwNote: isQ ? 'اختار إجابة لكل سؤال وبعدين دوس "شوف النتيجة".' : l0.hwNote };
     const ans = {};
-    const body = `<div class="card"><p>${esc(l.hwNote)}</p></div>` + l.hw.map((q, i) => `<div class="card q" data-i="${i}"><p class="qp" dir="ltr">${i + 1}. ${esc(q[0])}</p><div class="opts" dir="ltr">${q[1].map((o, j) => `<button type="button" class="opt" data-j="${j}">${esc(o)}</button>`).join('')}</div></div>`).join('') +
+    const body = `<div class="card"><p>${esc(l.hwNote)}</p></div>` + l.hw.map((q, i) => `<div class="card q" data-i="${i}"><p class="qp" dir="auto">${i + 1}. ${esc(q[0])}</p><div class="opts" dir="auto">${q[1].map((o, j) => `<button type="button" class="opt" data-j="${j}">${esc(o)}</button>`).join('')}</div></div>`).join('') +
       `<button class="btn" id="chk">شوف النتيجة</button><div id="res"></div>`;
-    shell('homework', l.hwTitle, body, '#/lesson/' + l.id);
+    shell(isQ ? 'quizzes' : 'homework', l.hwTitle, body + (isQ ? `<a class="link" href="${QUIZZES[id - 1].u}" target="_blank" rel="noopener">افتح الكويز الأصلي (Google Form)</a>` : ''), isQ ? '#/quizzes' : '#/lesson/' + l.id);
     document.querySelectorAll('.q').forEach(el => el.querySelectorAll('.opt').forEach(b => b.onclick = () => {
       el.querySelectorAll('.opt').forEach(x => x.classList.remove('sel')); b.classList.add('sel'); ans[el.dataset.i] = +b.dataset.j;
     }));
@@ -87,12 +90,15 @@
         el.querySelectorAll('.opt').forEach((b, j) => { b.classList.remove('ok', 'bad'); if (j === q[2]) b.classList.add('ok'); else if (ans[i] === j) b.classList.add('bad'); });
         if (ans[i] === q[2]) s++;
       });
-      const best = Math.max(s, score(l.id) || 0); store.set(K.hw(l.id), best);
+      const prev = store.get(sk); const best = Math.max(s, prev === null ? 0 : +prev); store.set(sk, best);
       const msg = s === l.hw.length ? 'ممتاز! كله صح 🌻' : s >= l.hw.length / 2 ? 'كويس! راجع الغلط وجرب تاني.' : 'راجع الدرس وجرب تاني.';
-      document.getElementById('res').innerHTML = `<div class="card result"><b>${s} / ${l.hw.length}</b><p>${msg}</p><a class="btn alt" href="#/hw/${l.id}">حاول تاني</a></div>`;
+      document.getElementById('res').innerHTML = `<div class="card result"><b>${s} / ${l.hw.length}</b><p>${msg}</p><a class="btn alt" href="#/${isQ ? 'qz' : 'hw'}/${l.id}" onclick="setTimeout(()=>location.reload(),0)">حاول تاني</a></div>`;
       document.getElementById('res').scrollIntoView({ behavior: 'smooth' });
     };
   }
+
+  function hwView(id) { testView(id, 'hw'); }
+  function qzView(id) { testView(id, 'qz'); }
 
   function feedView() {
     shell('feed', 'المقالات', ARTICLES.map(a => `<article class="card post"><div class="meta"><span class="chip">${esc(a.n)}</span><time>${esc(a.date)}</time></div><h2>${esc(a.t)}</h2>
@@ -104,7 +110,7 @@
   function render() {
     if (!course()) return loginView();
     const [, r, id] = (location.hash || '#/lessons').split('/');
-    ({ lessons: lessonsView, lesson: () => lessonView(id), quizzes: () => course().lessons ? quizzesView() : lessonsView(), homework: () => course().lessons ? homeworkView() : lessonsView(), hw: () => course().lessons ? hwView(id) : lessonsView(), feed: feedView }[r] || lessonsView)();
+    ({ lessons: lessonsView, lesson: () => lessonView(id), quizzes: () => course().lessons ? quizzesView() : lessonsView(), homework: () => course().lessons ? homeworkView() : lessonsView(), hw: () => course().lessons ? hwView(id) : lessonsView(), qz: () => course().lessons ? qzView(id) : lessonsView(), feed: feedView }[r] || lessonsView)();
   }
   window.addEventListener('hashchange', render);
   render();
