@@ -47,3 +47,5 @@ audio{width:100%;margin:4px 0}
 
 .tabs a{font-size:12px}.shortv video{max-height:70vh;width:auto;max-width:100%;display:block;margin:0 auto;background:#000;border-radius:12px}
 .vid.shortv{padding-top:0;background:#14213d}.vid.shortv video{position:static;height:auto;width:auto;max-height:70vh;max-width:100%;display:block;margin:0 auto}
+
+.abuf{margin-top:6px;text-align:center;color:#f4b400;font-size:.9rem}
