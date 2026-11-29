@@ -40,7 +40,7 @@ const LESSONS = [
     hwTitle: "am / is / are", hwNote: "اختار am أو is أو are.",
     hw: [["I ___ a teacher.", ["am", "is", "are"], 0], ["She ___ happy.", ["am", "is", "are"], 1], ["They ___ students.", ["am", "is", "are"], 2], ["We ___ in Cairo.", ["am", "is", "are"], 2],
          ["He ___ my brother.", ["am", "is", "are"], 1], ["It ___ a book.", ["am", "is", "are"], 1], ["You ___ late.", ["am", "is", "are"], 2], ["The books ___ on the table.", ["am", "is", "are"], 2]] },
-  { id: 4, t: "Articles (A, An, The)", ar: "a / an / the", audio: "1pNn6wjS2vrhXSG6i0ASh-fYWsfpfH8YO", audios: [["", "aud4.mp3"]],
+  { id: 4, t: "Articles (A, An, The)", ar: "a / an / the", audio: "1pNn6wjS2vrhXSG6i0ASh-fYWsfpfH8YO", audios: [["الجزء الأول", "aud4a.mp3"], ["الجزء الثاني", "aud4b.mp3"]],
     videos: [], pdf: "1FtQoCeTvMFWQAclc5TSlkiMoi8DMQlz2", quiz: [3],
     hwTitle: "a / an / the", hwNote: "افتكر: القاعدة بالصوت مش بالحرف (an hour / a university).",
     hw: [["___ apple", ["a", "an", "the"], 1], ["___ book", ["a", "an", "the"], 0], ["___ hour", ["a", "an", "the"], 1], ["___ university", ["a", "an", "the"], 0],
