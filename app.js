@@ -3,7 +3,7 @@
   const K = { course: 'ec.course', hw: n => 'ec.hw.' + n };
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const store = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} }, del: k => { try { localStorage.removeItem(k); } catch (e) {} } };
-  const sunflower = `<img class="logo" src="logo.png" alt="" style="border-radius:14px">`;
+  const sunflower = `<svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><g fill="#f4b400">${Array.from({ length: 12 }, (_, i) => `<ellipse cx="32" cy="12" rx="6" ry="11" transform="rotate(${i * 30} 32 32)"/>`).join('')}</g><circle cx="32" cy="32" r="11" fill="#5c3a16"/></svg>`;
 
   async function sha256(s) {
     const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
@@ -33,9 +33,9 @@
   function shell(tab, title, body, back) {
     const c = course();
     const tabs = c.lessons ? [['lessons', 'الدروس', '🎧'], ['quizzes', 'الكويزات', '✅'], ['homework', 'الواجبات', '📝'], ['feed', 'المقالات', '📰'], ['tips', 'نصائح', '💡'], ['reels', 'ريلز', '🎬']] : [['lessons', 'الدروس', '🎧'], ['feed', 'المقالات', '📰'], ['tips', 'نصائح', '💡'], ['reels', 'ريلز', '🎬']];
-    $app.innerHTML = `<header class="top">${back ? `<a class="back" href="${back}" aria-label="رجوع">‹</a>` : ''}<img class="brandlogo" src="logo.png" alt="The English Corner" width="58" height="58"><div class="ttl"><b dir="ltr" class="brand">The English Corner</b><span>${esc(c.name)}</span></div>
+    $app.innerHTML = `<header class="top">${back ? `<a class="back" href="${back}" aria-label="رجوع">‹</a>` : sunflower}<div class="ttl"><b>${esc(title)}</b><span>${esc(c.name)}</span></div>
       <button class="ghost" id="more" aria-label="القائمة">⋮</button></header>
-      <main class="page"><h2 class="ptitle">${esc(title)}</h2>${installBar(tab)}${body}</main>
+      <main class="page">${installBar(tab)}${body}</main>
       <nav class="tabs">${tabs.map(t => `<a href="#/${t[0]}" class="${t[0] === tab ? 'on' : ''}"><i>${t[2]}</i>${t[1]}</a>`).join('')}</nav>
       <div id="menu" class="menu" hidden>${deferredInstall ? '<button class="btn small" id="inst">تثبيت التطبيق</button>' : ''}<a class="btn small alt" href="${LINKS.telegram}" target="_blank" rel="noopener">قناة التليجرام</a><button class="btn small alt" id="out">تسجيل الخروج</button></div>`;
     document.getElementById('more').onclick = () => { const m = document.getElementById('menu'); m.hidden = !m.hidden; };
