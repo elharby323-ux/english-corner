@@ -33,7 +33,7 @@
   function shell(tab, title, body, back) {
     const c = course();
     const tabs = c.lessons ? [['lessons', 'الدروس', '🎧'], ['quizzes', 'الكويزات', '✅'], ['homework', 'الواجبات', '📝'], ['feed', 'المقالات', '📰'], ['tips', 'نصائح', '💡'], ['reels', 'ريلز', '🎬']] : [['lessons', 'الدروس', '🎧'], ['feed', 'المقالات', '📰'], ['tips', 'نصائح', '💡'], ['reels', 'ريلز', '🎬']];
-    $app.innerHTML = `<header class="top">${back ? `<a class="back" href="${back}" aria-label="رجوع">‹</a>` : ''}<img class="brandlogo" src="logo.png" alt="The English Corner" width="46" height="46"><div class="ttl"><b dir="ltr" class="brand">The English Corner</b><span>${esc(c.name)} • ${esc(c.sub || '')}</span></div>
+    $app.innerHTML = `<header class="top">${back ? `<a class="back" href="${back}" aria-label="رجوع">‹</a>` : ''}<img class="brandlogo" src="logo.png" alt="The English Corner" width="58" height="58"><div class="ttl"><b dir="ltr" class="brand">The English Corner</b><span>${esc(c.name)}</span></div>
       <button class="ghost" id="more" aria-label="القائمة">⋮</button></header>
       <main class="page"><h2 class="ptitle">${esc(title)}</h2>${installBar(tab)}${body}</main>
       <nav class="tabs">${tabs.map(t => `<a href="#/${t[0]}" class="${t[0] === tab ? 'on' : ''}"><i>${t[2]}</i>${t[1]}</a>`).join('')}</nav>
