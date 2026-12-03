@@ -53,9 +53,48 @@
     if (deferredInstall) return `<div ${st}><span>📲 ثبّت التطبيق على موبايلك</span><button class="btn small" id="inst2" style="background:#14213d;color:#fff">ثبّت التطبيق</button></div>`;
     return `<div ${st}><span>📲 ثبّت التطبيق: ${ios ? "من سفاري دوس زر المشاركة ثم 'إضافة إلى الشاشة الرئيسية'" : "من قائمة المتصفح ⋮ اختار 'تثبيت التطبيق' أو 'إضافة إلى الشاشة الرئيسية'"}</span></div>`;
   }
+  const FBP = 'projects/english-corner-comments/databases/(default)/documents', FB = 'https://firestore.googleapis.com/v1/' + FBP;
+  const safe = k => String(k).replace(/[^A-Za-z0-9]/g, '_');
   const liked = k => store.get('ec.like.' + k) === '1';
-  const likeBtn = k => `<button type="button" class="likebtn${liked(k) ? ' on' : ''}" data-like="${k}" aria-pressed="${liked(k)}">${liked(k) ? '❤️' : '🤍'} <span>${liked(k) ? 'عجبني' : 'أعجبني'}</span></button>`;
-  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('.likebtn'); if (!b) return; const k = b.dataset.like, on = !liked(k); store.set('ec.like.' + k, on ? '1' : '0'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.innerHTML = (on ? '❤️' : '🤍') + ' <span>' + (on ? 'عجبني' : 'أعجبني') + '</span>'; });
+  let LC = null, ADM = null, paintT = 0;
+  async function fq(q) { const r = await fetch(FB + ':runQuery', { method: 'POST', body: JSON.stringify({ structuredQuery: q }) }); if (!r.ok) throw new Error(r.status); return (await r.json()).filter(x => x.document).map(x => x.document); }
+  async function loadLikes(force) { if (LC && !force) return LC; const d = await fq({ from: [{ collectionId: 'likes' }], limit: 500 }); LC = {}; d.forEach(x => { LC[x.name.split('/').pop()] = +(x.fields.n.integerValue || 0); }); return LC; }
+  function paintLikes() { document.querySelectorAll('.soc').forEach(s => { const n = LC && LC[s.dataset.k]; const b = s.querySelector('.lc'); if (b) b.textContent = n > 0 ? n : ''; }); }
+  function likeBtn(k) { k = safe(k); clearTimeout(paintT); paintT = setTimeout(() => { loadLikes().then(paintLikes).catch(() => {}); }, 60);
+    return `<div class="soc" data-k="${k}"><button type="button" class="likebtn${liked(k) ? ' on' : ''}" data-like="${k}" aria-pressed="${liked(k)}">${liked(k) ? '❤️' : '🤍'} <span>${liked(k) ? 'عجبني' : 'أعجبني'}</span> <b class="lc"></b></button><button type="button" class="likebtn cmbtn" data-cm="${k}">💬 تعليقات</button><div class="cbox" hidden></div></div>`; }
+  async function adminInit(popup) {
+    if (ADM) return ADM;
+    const cfg = { apiKey: 'AIzaSyBl9FIU0NfLdx9jMWUrCjCvlOzTm8dpVl0', authDomain: 'english-corner-comments.firebaseapp.com', projectId: 'english-corner-comments', appId: '1:251725873911:web:2b7e6f43897c55472ec9f2' };
+    const V = 'https://www.gstatic.com/firebasejs/10.12.2/';
+    const [A, Au] = await Promise.all([import(V + 'firebase-app.js'), import(V + 'firebase-auth.js')]);
+    const auth = Au.getAuth(A.initializeApp(cfg)); await auth.authStateReady();
+    if (!auth.currentUser && popup) await Au.signInWithPopup(auth, new Au.GoogleAuthProvider());
+    if (!auth.currentUser) return null; ADM = auth; store.set('ec.admin', '1'); return ADM;
+  }
+  async function loadComments(box) {
+    const k = box.parentNode.dataset.k; let d;
+    try { d = await fq({ from: [{ collectionId: 'comments' }], where: { fieldFilter: { field: { fieldPath: 'item' }, op: 'EQUAL', value: { stringValue: k } } }, limit: 100 }); } catch (e) { box.querySelector('.clist').innerHTML = '<p class="muted">مش قادر أحمّل التعليقات دلوقتي.</p>'; return; }
+    const adm = ADM && ADM.currentUser;
+    d.sort((a, b) => (a.fields.ts.timestampValue > b.fields.ts.timestampValue ? 1 : -1));
+    box.querySelector('.clist').innerHTML = d.length ? d.map(x => `<div class="cm"><b>${esc(x.fields.name.stringValue)}</b> <small>${new Date(x.fields.ts.timestampValue).toLocaleDateString('ar-EG')}</small>${adm ? `<button type="button" class="cdel" data-del="${x.name.split('/').pop()}">✕</button>` : ''}<p>${esc(x.fields.text.stringValue)}</p></div>`).join('') : '<p class="muted">لسه مفيش تعليقات. كن أول واحد 🌻</p>';
+    const b = box.parentNode.querySelector('.cmbtn'); if (b) b.textContent = '💬 تعليقات' + (d.length ? ' (' + d.length + ')' : '');
+  }
+  document.addEventListener('click', async e => {
+    const t = e.target, lb = t.closest && t.closest('[data-like]'), cb = t.closest && t.closest('[data-cm]'), sd = t.closest && t.closest('[data-send]'), dl = t.closest && t.closest('[data-del]'), ad = t.closest && t.closest('[data-admin]');
+    if (lb) { const k = lb.dataset.like, on = !liked(k); store.set('ec.like.' + k, on ? '1' : '0'); lb.classList.toggle('on', on); lb.setAttribute('aria-pressed', on);
+      LC = LC || {}; LC[k] = Math.max(0, (LC[k] || 0) + (on ? 1 : -1)); lb.innerHTML = (on ? '❤️' : '🤍') + ' <span>' + (on ? 'عجبني' : 'أعجبني') + '</span> <b class="lc">' + (LC[k] > 0 ? LC[k] : '') + '</b>';
+      fetch('https://firestore.googleapis.com/v1/projects/english-corner-comments/databases/(default)/documents:commit', { method: 'POST', body: JSON.stringify({ writes: [{ transform: { document: FBP + '/likes/' + k, fieldTransforms: [{ fieldPath: 'n', increment: { integerValue: on ? 1 : -1 } }] } }] }) }).then(r => { if (!r.ok) throw 0; }).catch(() => {}); return; }
+    if (cb) { const box = cb.parentNode.querySelector('.cbox'); if (!box.hidden) { box.hidden = true; return; } box.hidden = false;
+      if (!box.dataset.ready) { box.dataset.ready = 1; box.innerHTML = `<div class="clist"><p class="muted">بحمّل…</p></div><input class="cname" maxlength="40" placeholder="اسمك" value="${esc(store.get('ec.name') || '')}"><textarea class="ctext" maxlength="500" rows="2" placeholder="اكتب تعليقك…"></textarea><button type="button" class="likebtn" data-send="1">إرسال</button> <a class="link adm" data-admin="1">مشرف</a>`; if (store.get('ec.admin') === '1') { try { await adminInit(false); } catch (x) {} } }
+      loadComments(box); return; }
+    if (sd) { const box = sd.closest('.cbox'), k = box.parentNode.dataset.k, nm = box.querySelector('.cname').value.trim(), tx = box.querySelector('.ctext').value.trim(); if (!nm || !tx) { alert('اكتب اسمك وتعليقك'); return; }
+      if (Date.now() - (+store.get('ec.lastc') || 0) < 10000) { alert('استنى ثواني قبل التعليق الجاي'); return; }
+      sd.disabled = true; store.set('ec.name', nm);
+      try { const r = await fetch(FB + '/comments', { method: 'POST', body: JSON.stringify({ fields: { item: { stringValue: k }, name: { stringValue: nm }, text: { stringValue: tx }, ts: { timestampValue: new Date().toISOString() } } }) }); if (!r.ok) throw 0; store.set('ec.lastc', Date.now()); box.querySelector('.ctext').value = ''; await loadComments(box); } catch (x) { alert('التعليق ماتبعتش، جرب تاني'); }
+      sd.disabled = false; return; }
+    if (dl) { if (!confirm('تمسح التعليق ده؟')) return; try { const tok = await ADM.currentUser.getIdToken(); const r = await fetch(FB + '/comments/' + dl.dataset.del, { method: 'DELETE', headers: { Authorization: 'Bearer ' + tok } }); if (!r.ok) throw 0; loadComments(dl.closest('.cbox')); } catch (x) { alert('ماتمسحش'); } return; }
+    if (ad) { try { await adminInit(true); loadComments(ad.closest('.cbox')); } catch (x) { alert('تسجيل المشرف ماكملش'); } }
+  });
   const qscore = n => { const s = store.get('ec.qz.' + n); return s === null ? null : +s; };
   const score = n => { const s = store.get(K.hw(n)); return s === null ? null : +s; };
 
@@ -125,7 +164,7 @@
   function feedView() {
     shell('feed', 'المقالات', ARTICLES.map((a, k) => `<article class="card post"><div class="meta"><span class="chip">${esc(a.n)}</span><time>${esc(a.date)}</time></div><h2>${esc(a.t)}</h2>
       <div class="imgs">${a.imgs.map(i => `<img loading="lazy" src="${i}" alt="${esc(a.t)}">`).join('')}</div>
-      <details class="atext"><summary class="link">اقرأ المقال كنص</summary><div class="artxt">${esc(a.text).replace(/\n/g, '<br>')}</div></details></article>`).join('') +
+      <details class="atext"><summary class="link">اقرأ المقال كنص</summary><div class="artxt">${esc(a.text).replace(/\n/g, '<br>')}</div></details>${likeBtn('art' + k)}</article>`).join('') +
       `<a class="card row" href="${LINKS.telegram}" target="_blank" rel="noopener"><span class="num">✈️</span><span class="grow"><b>تابع قناة التليجرام</b><small>دروس ونصائح وكويزات جديدة</small></span><span class="chev">›</span></a>`);
   }
 
