@@ -53,6 +53,9 @@
     if (deferredInstall) return `<div ${st}><span>📲 ثبّت التطبيق على موبايلك</span><button class="btn small" id="inst2" style="background:#14213d;color:#fff">ثبّت التطبيق</button></div>`;
     return `<div ${st}><span>📲 ثبّت التطبيق: ${ios ? "من سفاري دوس زر المشاركة ثم 'إضافة إلى الشاشة الرئيسية'" : "من قائمة المتصفح ⋮ اختار 'تثبيت التطبيق' أو 'إضافة إلى الشاشة الرئيسية'"}</span></div>`;
   }
+  const liked = k => store.get('ec.like.' + k) === '1';
+  const likeBtn = k => `<button type="button" class="likebtn${liked(k) ? ' on' : ''}" data-like="${k}" aria-pressed="${liked(k)}">${liked(k) ? '❤️' : '🤍'} <span>${liked(k) ? 'عجبني' : 'أعجبني'}</span></button>`;
+  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('.likebtn'); if (!b) return; const k = b.dataset.like, on = !liked(k); store.set('ec.like.' + k, on ? '1' : '0'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.innerHTML = (on ? '❤️' : '🤍') + ' <span>' + (on ? 'عجبني' : 'أعجبني') + '</span>'; });
   const qscore = n => { const s = store.get('ec.qz.' + n); return s === null ? null : +s; };
   const score = n => { const s = store.get(K.hw(n)); return s === null ? null : +s; };
 
@@ -64,7 +67,7 @@
   function lessonView(id) {
     const l = LESSONS.find(x => x.id === +id); if (!l) return lessonsView();
     const q = l.quiz.map(i => QUIZZES[i]);
-    const body = `<div class="card"><h2 dir="ltr" class="en">${esc(l.t)}</h2><p class="muted">${esc(l.ar)}</p></div>
+    const body = `<div class="card"><h2 dir="ltr" class="en">${esc(l.t)}</h2><p class="muted">${esc(l.ar)}</p>${likeBtn('lesson' + l.id)}</div>
       ${l.audios ? l.audios.map(x => `<div class="card player"><div class="phead">${sunflower}<div><b>الدرس الصوتي ${esc(x[0])}</b><small>The English Corner</small></div></div><audio controls preload="auto" src="${x[1]}"></audio><div class="abuf" hidden></div><div class="speed" role="group" aria-label="السرعة">${[1, 1.25, 1.5].map(s => `<button type="button" class="sp${s === 1 ? ' on' : ''}" data-s="${s}">${s}x</button>`).join('')}</div></div>`).join('') : '<div class="card"><h3>🎧 الدرس الصوتي</h3><p class="muted">قريبًا.</p></div>'}
       ${l.videos.map(v => `<div class="card"><h3>🎬 ${esc(v[0])}</h3><div class="vid"><video controls playsinline preload="metadata" src="${v[1]}" title="${esc(v[0])}"></video></div></div>`).join('')}
       <a class="card row" href="#/pdf/${l.id}"><span class="num">📄</span><span class="grow"><b>ملخص الدرس (PDF)</b><small>للمذاكرة والمراجعة</small></span><span class="chev">›</span></a>
@@ -134,10 +137,10 @@
   }
 
   function tipsView() {
-    shell('tips', 'نصائح سريعة', `<p class="muted pad">كروت نصائح سريعة. اضغط على الصورة لتكبيرها.</p><div class="imgs">` + TIPS.map(t => `<div class="card"><h3 dir="ltr" class="en">💡 ${esc(t[0])}</h3><a href="${t[1]}" target="_blank" rel="noopener"><img loading="lazy" src="${t[1]}" alt="${esc(t[0])}"></a></div>`).join('') + `</div>`);
+    shell('tips', 'نصائح سريعة', `<p class="muted pad">كروت نصائح سريعة. اضغط على الصورة لتكبيرها.</p><div class="imgs">` + TIPS.map(t => `<div class="card"><h3 dir="ltr" class="en">💡 ${esc(t[0])}</h3><a href="${t[1]}" target="_blank" rel="noopener"><img loading="lazy" src="${t[1]}" alt="${esc(t[0])}"></a>${likeBtn('tip:' + t[1])}</div>`).join('') + `</div>`);
   }
   function reelsView() {
-    shell('reels', 'ريلز وفيديوهات قصيرة', `<p class="muted pad">فيديوهات قصيرة بتشرح قاعدة في دقيقة.</p>` + REELS.map(v => `<div class="card"><h3>🎬 ${esc(v[0])}</h3><div class="vid shortv"><video controls playsinline preload="metadata" src="${v[1]}" title="${esc(v[0])}"></video></div></div>`).join(''));
+    shell('reels', 'ريلز وفيديوهات قصيرة', `<p class="muted pad">فيديوهات قصيرة بتشرح قاعدة في دقيقة.</p>` + REELS.map(v => `<div class="card"><h3>🎬 ${esc(v[0])}</h3><div class="vid shortv"><video controls playsinline preload="metadata" src="${v[1]}" title="${esc(v[0])}"></video></div>${likeBtn('reel:' + v[1])}</div>`).join(''));
   }
 
   function render() {
