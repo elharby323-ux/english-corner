@@ -78,12 +78,13 @@
     const reps = {}, tops = d.filter(x => x.fields.item.stringValue === k);
     d.forEach(x => { const it = x.fields.item.stringValue; if (it.startsWith(k + '/')) (reps[it.slice(k.length + 1)] = reps[it.slice(k.length + 1)] || []).push(x); });
     const srt = (a, b) => (a.fields.ts.timestampValue > b.fields.ts.timestampValue ? 1 : -1); tops.sort(srt); Object.values(reps).forEach(a => a.sort(srt));
-    const one = (x, rep) => { const i = cid(x); return `<div class="cm${rep ? ' rpl' : ''}"><b>${esc(x.fields.name.stringValue)}</b> <small>${new Date(x.fields.ts.timestampValue).toLocaleDateString('ar-EG')}</small>${adm ? `<button type="button" class="cdel" data-del="${i}">✕</button>` : ''}<p>${esc(x.fields.text.stringValue)}</p>${rep ? '' : `<a class="link rrep" data-rep="${i}">رد</a>`}${(reps[i] || []).map(r => one(r, true)).join('')}</div>`; };
+    const one = (x, rep) => { const i = cid(x), lk = 'cm' + i; return `<div class="cm${rep ? ' rpl' : ''}"><b>${esc(x.fields.name.stringValue)}</b> <small>${new Date(x.fields.ts.timestampValue).toLocaleDateString('ar-EG')}</small>${adm ? `<button type="button" class="cdel" data-del="${i}">✕</button>` : ''}<p>${esc(x.fields.text.stringValue)}</p><button type="button" class="clike${liked(lk) ? ' on' : ''}" data-clike="${i}" aria-pressed="${liked(lk)}">${liked(lk) ? '❤️' : '🤍'} <b class="clc"></b></button> ${rep ? '' : `<a class="link rrep" data-rep="${i}">رد</a>`}${(reps[i] || []).map(r => one(r, true)).join('')}</div>`; };
     box.querySelector('.clist').innerHTML = tops.length ? tops.map(x => one(x, false)).join('') : '<p class="muted">لسه مفيش تعليقات. كن أول واحد 🌻</p>';
+    loadLikes().then(() => { box.querySelectorAll('.clike').forEach(b => { const n = LC && LC['cm' + b.dataset.clike]; const c = b.querySelector('.clc'); if (c) c.textContent = n > 0 ? n : ''; }); }).catch(() => {});
     const b = box.parentNode.querySelector('.cmbtn'); if (b) b.textContent = '💬 تعليقات' + (d.length ? ' (' + d.length + ')' : '');
   }
   document.addEventListener('click', async e => {
-    const t = e.target, lb = t.closest && t.closest('[data-like]'), cb = t.closest && t.closest('[data-cm]'), sd = t.closest && t.closest('[data-send]'), dl = t.closest && t.closest('[data-del]'), ad = t.closest && t.closest('[data-admin]'), rp = t.closest && t.closest('[data-rep]'), rs = t.closest && t.closest('[data-rsend]');
+    const t = e.target, lb = t.closest && t.closest('[data-like]'), cb = t.closest && t.closest('[data-cm]'), sd = t.closest && t.closest('[data-send]'), dl = t.closest && t.closest('[data-del]'), ad = t.closest && t.closest('[data-admin]'), rp = t.closest && t.closest('[data-rep]'), rs = t.closest && t.closest('[data-rsend]'), cl = t.closest && t.closest('[data-clike]');
     if (lb) { const k = lb.dataset.like, on = !liked(k); store.set('ec.like.' + k, on ? '1' : '0'); lb.classList.toggle('on', on); lb.setAttribute('aria-pressed', on);
       LC = LC || {}; LC[k] = Math.max(0, (LC[k] || 0) + (on ? 1 : -1)); lb.innerHTML = (on ? '❤️' : '🤍') + ' <span>' + (on ? 'عجبني' : 'أعجبني') + '</span> <b class="lc">' + (LC[k] > 0 ? LC[k] : '') + '</b>';
       fetch('https://firestore.googleapis.com/v1/projects/english-corner-comments/databases/(default)/documents:commit', { method: 'POST', body: JSON.stringify({ writes: [{ transform: { document: FBP + '/likes/' + k, fieldTransforms: [{ fieldPath: 'n', increment: { integerValue: on ? 1 : -1 } }] } }] }) }).then(r => { if (!r.ok) throw 0; }).catch(() => {}); return; }
@@ -106,6 +107,10 @@
       rs.disabled = true; store.set('ec.name', nm);
       try { const r = await fetch(FB + '/comments', { method: 'POST', body: JSON.stringify({ fields: { item: { stringValue: k + '/' + rs.dataset.rsend }, name: { stringValue: nm }, text: { stringValue: tx }, ts: { timestampValue: new Date().toISOString() } } }) }); if (!r.ok) throw 0; store.set('ec.lastc', Date.now()); await loadComments(box); } catch (x) { alert('الرد ماتبعتش، جرب تاني'); }
       rs.disabled = false; return; }
+    if (cl) { const k = 'cm' + cl.dataset.clike, on = !liked(k); store.set('ec.like.' + k, on ? '1' : '0'); cl.classList.toggle('on', on); cl.setAttribute('aria-pressed', on);
+      LC = LC || {}; LC[k] = Math.max(0, (LC[k] || 0) + (on ? 1 : -1));
+      cl.innerHTML = (on ? '❤️' : '🤍') + ' <b class="clc">' + (LC[k] > 0 ? LC[k] : '') + '</b>';
+      fetch('https://firestore.googleapis.com/v1/projects/english-corner-comments/databases/(default)/documents:commit', { method: 'POST', body: JSON.stringify({ writes: [{ transform: { document: FBP + '/likes/' + k, fieldTransforms: [{ fieldPath: 'n', increment: { integerValue: on ? 1 : -1 } }] } }] }) }).then(r => { if (!r.ok) throw 0; }).catch(() => {}); return; }
     if (dl) { if (!confirm('تمسح التعليق ده؟')) return; try { const tok = await ADM.currentUser.getIdToken(); const r = await fetch(FB + '/comments/' + dl.dataset.del, { method: 'DELETE', headers: { Authorization: 'Bearer ' + tok } }); if (!r.ok) throw 0; loadComments(dl.closest('.cbox')); } catch (x) { alert('ماتمسحش'); } return; }
     if (ad) { try { await adminInit(true); loadComments(ad.closest('.cbox')); } catch (x) { alert('تسجيل المشرف ماكملش'); } }
   });
