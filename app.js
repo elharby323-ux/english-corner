@@ -73,14 +73,17 @@
   }
   async function loadComments(box) {
     const k = box.parentNode.dataset.k; let d;
-    try { d = await fq({ from: [{ collectionId: 'comments' }], where: { fieldFilter: { field: { fieldPath: 'item' }, op: 'EQUAL', value: { stringValue: k } } }, limit: 100 }); } catch (e) { box.querySelector('.clist').innerHTML = '<p class="muted">مش قادر أحمّل التعليقات دلوقتي.</p>'; return; }
-    const adm = ADM && ADM.currentUser;
-    d.sort((a, b) => (a.fields.ts.timestampValue > b.fields.ts.timestampValue ? 1 : -1));
-    box.querySelector('.clist').innerHTML = d.length ? d.map(x => `<div class="cm"><b>${esc(x.fields.name.stringValue)}</b> <small>${new Date(x.fields.ts.timestampValue).toLocaleDateString('ar-EG')}</small>${adm ? `<button type="button" class="cdel" data-del="${x.name.split('/').pop()}">✕</button>` : ''}<p>${esc(x.fields.text.stringValue)}</p></div>`).join('') : '<p class="muted">لسه مفيش تعليقات. كن أول واحد 🌻</p>';
+    try { d = await fq({ from: [{ collectionId: 'comments' }], where: { compositeFilter: { op: 'AND', filters: [{ fieldFilter: { field: { fieldPath: 'item' }, op: 'GREATER_THAN_OR_EQUAL', value: { stringValue: k } } }, { fieldFilter: { field: { fieldPath: 'item' }, op: 'LESS_THAN_OR_EQUAL', value: { stringValue: k + '￿' } } }] } }, limit: 500 }); } catch (e) { box.querySelector('.clist').innerHTML = '<p class="muted">مش قادر أحمّل التعليقات دلوقتي.</p>'; return; }
+    const adm = ADM && ADM.currentUser, cid = x => x.name.split('/').pop();
+    const reps = {}, tops = d.filter(x => x.fields.item.stringValue === k);
+    d.forEach(x => { const it = x.fields.item.stringValue; if (it.startsWith(k + '/')) (reps[it.slice(k.length + 1)] = reps[it.slice(k.length + 1)] || []).push(x); });
+    const srt = (a, b) => (a.fields.ts.timestampValue > b.fields.ts.timestampValue ? 1 : -1); tops.sort(srt); Object.values(reps).forEach(a => a.sort(srt));
+    const one = (x, rep) => { const i = cid(x); return `<div class="cm${rep ? ' rpl' : ''}"><b>${esc(x.fields.name.stringValue)}</b> <small>${new Date(x.fields.ts.timestampValue).toLocaleDateString('ar-EG')}</small>${adm ? `<button type="button" class="cdel" data-del="${i}">✕</button>` : ''}<p>${esc(x.fields.text.stringValue)}</p>${rep ? '' : `<a class="link rrep" data-rep="${i}">رد</a>`}${(reps[i] || []).map(r => one(r, true)).join('')}</div>`; };
+    box.querySelector('.clist').innerHTML = tops.length ? tops.map(x => one(x, false)).join('') : '<p class="muted">لسه مفيش تعليقات. كن أول واحد 🌻</p>';
     const b = box.parentNode.querySelector('.cmbtn'); if (b) b.textContent = '💬 تعليقات' + (d.length ? ' (' + d.length + ')' : '');
   }
   document.addEventListener('click', async e => {
-    const t = e.target, lb = t.closest && t.closest('[data-like]'), cb = t.closest && t.closest('[data-cm]'), sd = t.closest && t.closest('[data-send]'), dl = t.closest && t.closest('[data-del]'), ad = t.closest && t.closest('[data-admin]');
+    const t = e.target, lb = t.closest && t.closest('[data-like]'), cb = t.closest && t.closest('[data-cm]'), sd = t.closest && t.closest('[data-send]'), dl = t.closest && t.closest('[data-del]'), ad = t.closest && t.closest('[data-admin]'), rp = t.closest && t.closest('[data-rep]'), rs = t.closest && t.closest('[data-rsend]');
     if (lb) { const k = lb.dataset.like, on = !liked(k); store.set('ec.like.' + k, on ? '1' : '0'); lb.classList.toggle('on', on); lb.setAttribute('aria-pressed', on);
       LC = LC || {}; LC[k] = Math.max(0, (LC[k] || 0) + (on ? 1 : -1)); lb.innerHTML = (on ? '❤️' : '🤍') + ' <span>' + (on ? 'عجبني' : 'أعجبني') + '</span> <b class="lc">' + (LC[k] > 0 ? LC[k] : '') + '</b>';
       fetch('https://firestore.googleapis.com/v1/projects/english-corner-comments/databases/(default)/documents:commit', { method: 'POST', body: JSON.stringify({ writes: [{ transform: { document: FBP + '/likes/' + k, fieldTransforms: [{ fieldPath: 'n', increment: { integerValue: on ? 1 : -1 } }] } }] }) }).then(r => { if (!r.ok) throw 0; }).catch(() => {}); return; }
@@ -92,6 +95,17 @@
       sd.disabled = true; store.set('ec.name', nm);
       try { const r = await fetch(FB + '/comments', { method: 'POST', body: JSON.stringify({ fields: { item: { stringValue: k }, name: { stringValue: nm }, text: { stringValue: tx }, ts: { timestampValue: new Date().toISOString() } } }) }); if (!r.ok) throw 0; store.set('ec.lastc', Date.now()); box.querySelector('.ctext').value = ''; await loadComments(box); } catch (x) { alert('التعليق ماتبعتش، جرب تاني'); }
       sd.disabled = false; return; }
+    if (rp) { const cm = rp.closest('.cm'), old = cm.querySelector(':scope > .rbox'); if (old) { old.remove(); return; }
+      const nm = (rp.closest('.cbox').querySelector('.cname') || {}).value || '';
+      const rb = document.createElement('div'); rb.className = 'rbox';
+      rb.innerHTML = `<input class="rname" maxlength="40" placeholder="اسمك" value="${esc(nm)}"><textarea class="rtext" maxlength="500" rows="2" placeholder="ردك…"></textarea><button type="button" class="likebtn" data-rsend="${rp.dataset.rep}">إرسال الرد</button>`;
+      cm.appendChild(rb); rb.querySelector('.rtext').focus(); return; }
+    if (rs) { const box = rs.closest('.cbox'), k = box.parentNode.dataset.k, rb = rs.closest('.rbox'), nm = rb.querySelector('.rname').value.trim(), tx = rb.querySelector('.rtext').value.trim();
+      if (!nm || !tx) { alert('اكتب اسمك وردك'); return; }
+      if (Date.now() - (+store.get('ec.lastc') || 0) < 10000) { alert('استنى ثواني قبل التعليق الجاي'); return; }
+      rs.disabled = true; store.set('ec.name', nm);
+      try { const r = await fetch(FB + '/comments', { method: 'POST', body: JSON.stringify({ fields: { item: { stringValue: k + '/' + rs.dataset.rsend }, name: { stringValue: nm }, text: { stringValue: tx }, ts: { timestampValue: new Date().toISOString() } } }) }); if (!r.ok) throw 0; store.set('ec.lastc', Date.now()); await loadComments(box); } catch (x) { alert('الرد ماتبعتش، جرب تاني'); }
+      rs.disabled = false; return; }
     if (dl) { if (!confirm('تمسح التعليق ده؟')) return; try { const tok = await ADM.currentUser.getIdToken(); const r = await fetch(FB + '/comments/' + dl.dataset.del, { method: 'DELETE', headers: { Authorization: 'Bearer ' + tok } }); if (!r.ok) throw 0; loadComments(dl.closest('.cbox')); } catch (x) { alert('ماتمسحش'); } return; }
     if (ad) { try { await adminInit(true); loadComments(ad.closest('.cbox')); } catch (x) { alert('تسجيل المشرف ماكملش'); } }
   });
