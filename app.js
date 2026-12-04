@@ -180,7 +180,8 @@
   }
 
   function quizzesView() {
-    shell('quizzes', 'الكويزات', `<p class="muted pad">جاوب وشوف نتيجتك فورًا. بتتحفظ أفضل نتيجة.</p>` + QUIZZES.map((z, n) => `<a class="card row" href="#/qz/${n + 1}"><span class="num">✅</span><span class="grow"><b>${esc(z.t)}</b></span>${qscore(n + 1) !== null ? `<span class="badge">${qscore(n + 1)}/5</span>` : ''}<span class="chev">›</span></a>`).join(''));
+    const lv = [['1', '🎯', 'اختبار تحديد المستوى', '٢٥ سؤال · اعرف مستواك'], ['2', '📘', 'اختبار المستوى المتوسط', '٢٥ سؤال · مستوى أعلى شوية'], ['3', '📕', 'اختبار المستوى المتقدم', '٢٥ سؤال · أصعب مستوى']];
+    shell('quizzes', 'الكويزات', `<p class="muted pad">جاوب وشوف نتيجتك فورًا. بتتحفظ أفضل نتيجة.</p>` + lv.map(x => `<a class="card row" href="#/quiz/${x[0]}"><span class="num">${x[1]}</span><span class="grow"><b>${x[2]}</b><small>${x[3]}</small></span><span class="chev">›</span></a>`).join('') + QUIZZES.map((z, n) => `<a class="card row" href="#/qz/${n + 1}"><span class="num">✅</span><span class="grow"><b>${esc(z.t)}</b></span>${qscore(n + 1) !== null ? `<span class="badge">${qscore(n + 1)}/5</span>` : ''}<span class="chev">›</span></a>`).join(''));
   }
 
   function homeworkView() {
@@ -442,7 +443,7 @@
     const [, r, id] = (location.hash || '#/home').split('/');
     const okRoute = { home: S.timeline, lessons: S.lessons, lesson: S.lessons, quizzes: S.quizzes, homework: S.homework, hw: S.homework, feed: S.articles, reels: S.reels, pdf: S.lessons, tips: true, quiz: true };
     if (r && okRoute[r] === false) { location.hash = '#/' + (S.timeline ? 'home' : firstAllowed()); return; }
-    if (r === 'quiz' && lastRoute !== 'quiz') quizStart();
+    if (r === 'quiz') { const want = Math.min(QSETS.length, Math.max(1, parseInt(id, 10) || 1)); if (lastRoute !== 'quiz' || want !== QID) quizStart(want); }
     lastRoute = r;
     ({ home: homeView, quiz: quizView, lessons: lessonsView, lesson: () => lessonView(id), quizzes: () => course().lessons ? quizzesView() : lessonsView(), homework: () => course().lessons ? homeworkView() : lessonsView(), hw: () => course().lessons ? hwView(id) : lessonsView(), qz: () => course().lessons ? qzView(id) : lessonsView(), feed: feedView, tips: tipsView, reels: reelsView, pdf: () => course().lessons ? pdfView(id) : lessonsView() }[r] || homeView)();
   }
@@ -475,30 +476,101 @@
     { q: 'Ahmed works in a small shop. He opens it at nine and closes at seven. On Fridays he stays at home. When is the shop closed?', o: ['Friday', 'at nine', 'at seven', 'Sunday'], a: 0 },
     { q: 'By the time we arrived, the film ___.', o: ['started', 'had started', 'has started', 'starts'], a: 1 }
   ];
-  let QI = 0, QS = 0;
-  function quizStart() { QI = 0; QS = 0; }
+  const QZ2 = [
+    { q: 'I ___ in Cairo since 2019.', o: ['live', 'lived', 'have lived', 'am living'], a: 2 },
+    { q: "She ___ her homework yet.", o: ["didn't finish", "hasn't finished", "doesn't finish", "isn't finishing"], a: 1 },
+    { q: 'We ___ dinner when the phone rang.', o: ['had', 'were having', 'have had', 'have'], a: 1 },
+    { q: 'He is the ___ student in the class.', o: ['clever', 'cleverer', 'cleverest', 'most clever'], a: 2 },
+    { q: 'This book is ___ than that one.', o: ['interesting', 'more interesting', 'most interesting', 'interestinger'], a: 1 },
+    { q: 'You ___ see a doctor. You look ill.', o: ['should', 'could', 'might', 'would'], a: 0 },
+    { q: 'If you study hard, you ___ the exam.', o: ['pass', 'will pass', 'would pass', 'passed'], a: 1 },
+    { q: 'If I ___ rich, I would travel the world.', o: ['am', 'was', 'were', 'will be'], a: 2 },
+    { q: 'The letter ___ yesterday.', o: ['sent', 'was sent', 'is sent', 'sends'], a: 1 },
+    { q: 'English ___ in many countries.', o: ['speaks', 'is spoken', 'spoke', 'is speaking'], a: 1 },
+    { q: 'The man ___ car was stolen called the police.', o: ['who', 'which', 'whose', 'whom'], a: 2 },
+    { q: 'I enjoy ___ to music.', o: ['listen', 'to listen', 'listening', 'listened'], a: 2 },
+    { q: 'She decided ___ a new job.', o: ['apply for', 'applying for', 'to apply for', 'applied for'], a: 2 },
+    { q: 'He is interested ___ learning Spanish.', o: ['on', 'in', 'at', 'for'], a: 1 },
+    { q: 'We depend ___ our parents when we are young.', o: ['on', 'in', 'at', 'of'], a: 0 },
+    { q: 'Please ___ off the light before you leave.', o: ['turn', 'take', 'put', 'get'], a: 0 },
+    { q: 'I ___ play football when I was young.', o: ['use to', 'used to', 'am used to', 'used'], a: 1 },
+    { q: "Choose the word closest in meaning to 'difficult'.", o: ['easy', 'hard', 'simple', 'light'], a: 1 },
+    { q: "Choose the opposite of 'borrow'.", o: ['lend', 'take', 'keep', 'buy'], a: 0 },
+    { q: 'I need to ___ a photo of this.', o: ['do', 'take', 'make', 'give'], a: 1 },
+    { q: 'Choose the correct sentence.', o: ["He don't like fish.", "He doesn't likes fish.", "He doesn't like fish.", 'He not like fish.'], a: 2 },
+    { q: 'Nour studies medicine. She gets up at five, studies until noon, then works in the hospital until eight in the evening. She goes to bed at ten. How long does she work in the hospital?', o: ['four hours', 'six hours', 'eight hours', 'ten hours'], a: 2 },
+    { q: 'The museum opens at nine and closes at five every day except Monday. Tickets cost 50 pounds, but students pay half. How much does a student pay?', o: ['25 pounds', '50 pounds', '75 pounds', '100 pounds'], a: 0 },
+    { q: 'By next year, she ___ here for ten years.', o: ['will work', 'will have worked', 'works', 'has worked'], a: 1 },
+    { q: 'He asked me where I ___.', o: ['live', 'lived', 'do live', 'living'], a: 1 }
+  ];
+  const QZ3 = [
+    { q: 'Had I known about the traffic, I ___ earlier.', o: ['would leave', 'would have left', 'had left', 'will leave'], a: 1 },
+    { q: 'Not only ___ late, but he also forgot the documents.', o: ['he was', 'was he', 'he is', 'is he'], a: 1 },
+    { q: 'The committee recommended that the report ___ immediately.', o: ['is submitted', 'be submitted', 'was submitted', 'submits'], a: 1 },
+    { q: "She ___ have missed the train; she left home two hours ago.", o: ["mustn't", "can't", "shouldn't", "needn't"], a: 1 },
+    { q: 'The bridge ___ by the time the storm hit.', o: ['had been built', 'has been built', 'was building', 'builds'], a: 0 },
+    { q: '___ in a hurry, he forgot his keys.', o: ['Being', 'Been', 'Be', 'To be'], a: 0 },
+    { q: 'Having ___ the report, she sent it to her manager.', o: ['finish', 'finished', 'finishing', 'finishes'], a: 1 },
+    { q: 'He denied ___ the money.', o: ['to take', 'taking', 'take', 'took'], a: 1 },
+    { q: "I'd rather you ___ tell anyone.", o: ["don't", "didn't", "won't", "haven't"], a: 1 },
+    { q: 'It is essential that every student ___ a copy.', o: ['has', 'have', 'had', 'having'], a: 1 },
+    { q: 'The proposal is worth ___.', o: ['consider', 'considering', 'to consider', 'considered'], a: 1 },
+    { q: 'He was ___ to admit his mistake.', o: ['reluctant', 'reluctance', 'reluctantly', 'relucted'], a: 0 },
+    { q: "Choose the word closest in meaning to 'inevitable'.", o: ['avoidable', 'unavoidable', 'uncertain', 'unlikely'], a: 1 },
+    { q: "Choose the opposite of 'scarce'.", o: ['rare', 'abundant', 'limited', 'expensive'], a: 1 },
+    { q: 'The new policy will come ___ effect next month.', o: ['in', 'into', 'on', 'to'], a: 0 },
+    { q: 'She takes ___ her mother; they look identical.', o: ['after', 'on', 'up', 'in'], a: 0 },
+    { q: 'We need to ___ up with a solution quickly.', o: ['come', 'take', 'put', 'get'], a: 0 },
+    { q: 'The company was ___ over by a larger rival.', o: ['taken', 'made', 'put', 'set'], a: 0 },
+    { q: 'Choose the correct sentence.', o: ['Hardly had I sat down when the phone rang.', 'Hardly I had sat down when the phone rang.', 'Hardly had I sat down than the phone rang.', 'Hardly I sat down when the phone rang.'], a: 0 },
+    { q: 'Were it not for her help, we ___ failed.', o: ['would', 'would have', 'had', 'will have'], a: 1 },
+    { q: 'She said, "I will call you tomorrow." She said she ___ call me the next day.', o: ['will', 'would', 'shall', 'is'], a: 1 },
+    { q: 'Although the company reported record sales, its profits fell for the third year running. Rising material costs and a costly expansion absorbed most of the revenue. What can be inferred?', o: ['The company is close to bankruptcy.', 'Higher revenue did not translate into higher profit.', 'Sales fell sharply last year.', 'Material costs are no longer a concern.'], a: 1 },
+    { q: 'A study found that participants who slept fewer than six hours performed worse on memory tests than those who slept eight, regardless of age or education. Which conclusion is best supported?', o: ['Sleep quality is unrelated to memory.', 'Age is the main factor in memory loss.', 'Short sleep is associated with weaker memory performance.', 'Educated people need less sleep.'], a: 2 },
+    { q: 'The manuscript, ___ was discovered in 1998, is now in the museum.', o: ['that', 'which', 'who', 'whose'], a: 1 },
+    { q: 'Choose the sentence with correct word order.', o: ['Never I have seen such a sight.', 'Never have I seen such a sight.', 'Never seen have I such a sight.', 'Have I never seen such a sight.'], a: 1 }
+  ];
+  const QSETS = [
+    { t: 'اختبار تحديد المستوى', q: QZ, bands: [
+      [8, 'تأسيس', 'ابدأ من أول الكورس: الضمائر، فعل to be، والزمن الحاضر البسيط.'],
+      [14, 'مبتدئ', 'إنت عارف الأساسيات. ركّز على الأزمنة والمفردات اليومية.'],
+      [20, 'متوسط', 'مستوى كويس. شغّل على الأزمنة المركبة وحروف الجر والتعبيرات الشائعة.'],
+      [25, 'متوسط متقدم', 'مستوى قوي. ركّز على القواعد الدقيقة والقراءة والمحادثة.']] },
+    { t: 'اختبار المستوى المتوسط', q: QZ2, bands: [
+      [8, 'لسه محتاج تأسيس', 'ابدأ من اختبار تحديد المستوى والدروس الأولى قبل ده.'],
+      [14, 'مبتدئ', 'الأساسيات موجودة. ركّز على الأزمنة والمفردات اليومية.'],
+      [20, 'متوسط', 'مستوى كويس. كمّل على الأزمنة المركبة وحروف الجر والتعبيرات.'],
+      [25, 'متقدم', 'مستوى قوي. جرّب اختبار المستوى المتقدم.']] },
+    { t: 'اختبار المستوى المتقدم', q: QZ3, bands: [
+      [8, 'متوسط', 'لسه محتاج شغل على القواعد الدقيقة. ارجع لاختبار المستوى المتوسط.'],
+      [14, 'متوسط متقدم', 'أساسك حلو. ركّز على التراكيب المتقدمة والتعبيرات الأصلية.'],
+      [20, 'متقدم', 'مستوى قوي. شغّل على القراءة والتعبيرات الدقيقة.'],
+      [25, 'متقدم جدًا', 'مستوى ممتاز. ركّز على القراءة والمحادثة والتعبيرات الأصلية.']] }
+  ];
+  let QI = 0, QS = 0, QID = 1;
+  const QSET = () => QSETS[(QID || 1) - 1] || QSETS[0];
+  function quizStart(id) { QID = Math.min(QSETS.length, Math.max(1, +id || 1)); QI = 0; QS = 0; }
   function quizView() {
+    const set = QSET(), QZ = set.q;
     if (QI >= QZ.length) return quizResult();
     const it = QZ[QI];
-    shell('quiz', 'اختبار المستوى', `<div class="card qz"><div class="qzbar"><span>سؤال ${QI + 1} من ${QZ.length}</span><span class="muted small">${'▮'.repeat(QI + 1)}${'▯'.repeat(QZ.length - QI - 1)}</span></div>
+    shell('quiz', set.t, `<div class="card qz"><div class="qzbar"><span>سؤال ${QI + 1} من ${QZ.length}</span><span class="muted small">${'▮'.repeat(QI + 1)}${'▯'.repeat(QZ.length - QI - 1)}</span></div>
       <p class="qq">${esc(it.q)}</p>
       <div class="opts">${it.o.map((o, i) => `<button type="button" class="opt" data-qz="${i}">${esc(o)}</button>`).join('')}</div>
       <p class="muted small" style="margin:10px 0 0">اختار إجابة واحدة. النتيجة تظهر في الآخر.</p></div>`, '#/home');
     document.querySelectorAll('[data-qz]').forEach(b => b.onclick = () => { if (+b.dataset.qz === it.a) QS++; QI++; render(); });
   }
   function quizResult() {
+    const set = QSET(), QZ = set.q;
     const n = QS, pct = Math.round(n / QZ.length * 100);
-    let lvl, line;
-    if (n <= 8) { lvl = 'تأسيس'; line = 'ابدأ من أول الكورس: الضمائر، فعل to be، والزمن الحاضر البسيط.'; }
-    else if (n <= 14) { lvl = 'مبتدئ'; line = 'إنت عارف الأساسيات. ركّز على الأزمنة والمفردات اليومية.'; }
-    else if (n <= 20) { lvl = 'متوسط'; line = 'مستوى كويس. شغّل على الأزمنة المركبة وحروف الجر والتعبيرات الشائعة.'; }
-    else { lvl = 'متوسط متقدم'; line = 'مستوى قوي. ركّز على القواعد الدقيقة والقراءة والمحادثة.'; }
+    let lvl = '', line = '';
+    for (const [max, l, ln] of set.bands) { if (n <= max) { lvl = l; line = ln; break; } }
     shell('quiz', 'نتيجة الاختبار', `<div class="card result"><b>${n} / ${QZ.length}</b>
       <p class="muted">${pct}% صح</p>
       <h2>مستواك: ${lvl}</h2>
       <p>${line}</p>
       <div class="prow" style="justify-content:center"><a class="btn" href="#/lessons">ابدأ من الدروس</a><button type="button" class="btn small alt" id="qagain">أعد الاختبار</button></div></div>`, '#/home');
-    const a = document.getElementById('qagain'); if (a) a.onclick = () => { quizStart(); render(); };
+    const a = document.getElementById('qagain'); if (a) a.onclick = () => { quizStart(QID); render(); };
   }
 
   /* ---------- one-to-one chat ---------- */
