@@ -39,11 +39,20 @@
     const padA = '<span class="tsp"></span>'.repeat(Math.abs(TL.length - TR.length));
     const tabsHtml = TL.map(tabA).join('') + homeA + TR.map(tabA).join('') + padA;
     $app.innerHTML = `<header class="top">${back ? `<a class="back" href="${back}" aria-label="رجوع">‹</a>` : logoMark}<div class="ttl"><b>${esc(title)}</b><span>${esc(c.name)}</span></div>
-      <button class="ghost" id="more" aria-label="القائمة">⋮</button></header>
+      ${ADM && ADM.currentUser ? `<button class="ghost admb" id="admb" aria-label="لوحة المشرف" title="لوحة المشرف"><i>⚙</i><span class="dot${CFG && CFG.studentsCanPost ? ' on' : ''}"></span></button>` : ''}<button class="ghost" id="more" aria-label="القائمة">⋮</button></header>
+      ${ADM && ADM.currentUser ? adminPanel() : ''}
       <main class="page">${installBar(tab)}${body}</main>
       <nav class="tabs">${tabsHtml}</nav>
       <div id="menu" class="menu" hidden>${deferredInstall ? '<button class="btn small" id="inst">تثبيت التطبيق</button>' : ''}<a class="btn small alt" href="${LINKS.telegram}" target="_blank" rel="noopener">قناة التليجرام</a>${ADM && ADM.currentUser ? '<span class="muted small pad">مسجل كمشرف ✓</span>' : '<button class="btn small alt" data-admlogin="1">دخول المشرف</button>'}<button class="btn small alt" id="out">تسجيل الخروج</button></div>`;
     document.getElementById('more').onclick = () => { const m = document.getElementById('menu'); m.hidden = !m.hidden; };
+    const ab = document.getElementById('admb');
+    if (ab) {
+      const pop = document.getElementById('admpop');
+      if (ADMPOP) pop.hidden = false;
+      ab.onclick = () => { pop.hidden = !pop.hidden; ADMPOP = !pop.hidden; };
+      wireAdmin();
+      if (!CFG) loadCfg().then(() => { const d = document.querySelector('#admb .dot'); if (d) d.classList.toggle('on', !!(CFG && CFG.studentsCanPost)); }).catch(() => {});
+    }
     document.getElementById('out').onclick = () => { store.del(K.course); location.hash = ''; render(); };
     const i = document.getElementById('inst'); if (i) i.onclick = async () => { deferredInstall.prompt(); deferredInstall = null; render(); };
     const i2 = document.getElementById('inst2'); if (i2) i2.onclick = async () => { deferredInstall.prompt(); deferredInstall = null; render(); };
@@ -61,7 +70,7 @@
   const FBP = 'projects/english-corner-comments/databases/(default)/documents', FB = 'https://firestore.googleapis.com/v1/' + FBP;
   const safe = k => String(k).replace(/[^A-Za-z0-9]/g, '_');
   const liked = k => store.get('ec.like.' + k) === '1';
-  let LC = null, ADM = null, paintT = 0;
+  let LC = null, ADM = null, paintT = 0, ADMPOP = false;
   async function fq(q) { const r = await fetch(FB + ':runQuery', { method: 'POST', body: JSON.stringify({ structuredQuery: q }) }); if (!r.ok) throw new Error(r.status); return (await r.json()).filter(x => x.document).map(x => x.document); }
   async function loadLikes(force) { if (LC && !force) return LC; const d = await fq({ from: [{ collectionId: 'likes' }], limit: 500 }); LC = {}; d.forEach(x => { LC[x.name.split('/').pop()] = +(x.fields.n.integerValue || 0); }); return LC; }
   function paintLikes() { document.querySelectorAll('.soc').forEach(s => { const n = LC && LC[s.dataset.k]; const b = s.querySelector('.lc'); if (b) b.textContent = n > 0 ? n : ''; }); }
@@ -231,9 +240,8 @@
     CFG = { studentsCanPost: v };
   }
   function adminPanel() {
-    return `<div class="card apnl"><div class="phead"><b>لوحة المشرف</b><time>${CFG && CFG.studentsCanPost ? 'الطلبة بينشروا' : 'النشر للطلبة مقفول'}</time></div>
-      <div class="prow"><button type="button" class="pbtn${CFG && CFG.studentsCanPost ? '' : ' pub'}" id="flagbtn">${CFG && CFG.studentsCanPost ? 'اقفل نشر الطلبة' : 'افتح نشر الطلبة'}</button></div>
-      <p class="muted small" style="margin:8px 0 0">إنت بتقدر تنشر دايمًا. اقفل النشر لو حبيت توقف الطلبة، وافتحه وقت ما تحب.</p></div>`;
+    return `<div class="admpop" id="admpop" hidden><div class="admph"><b>لوحة المشرف</b><span class="muted small">${CFG && CFG.studentsCanPost ? 'الطلبة بينشروا' : 'النشر للطلبة مقفول'}</span></div>
+      <button type="button" class="pbtn${CFG && CFG.studentsCanPost ? '' : ' pub'}" id="flagbtn">${CFG && CFG.studentsCanPost ? 'اقفل نشر الطلبة' : 'افتح نشر الطلبة'}</button></div>`;
   }
   function wireAdmin() {
     const b = document.getElementById('flagbtn'); if (!b) return;
@@ -379,9 +387,9 @@
   async function homeView() {
     await loadCfg(true);
     const adm = !!(ADM && ADM.currentUser);
-    const top = (adm ? adminPanel() : '') + (canPost() ? composer() : (CFG && !CFG.studentsCanPost ? '<div class="card"><p class="muted small" style="margin:0">النشر مقفول دلوقتي. تقدر تقرا وتعمل لايك وتعلّق عادي 🌻</p></div>' : ''));
+    const top = canPost() ? composer() : (CFG && !CFG.studentsCanPost ? '<div class="card"><p class="muted small" style="margin:0">النشر مقفول دلوقتي. تقدر تقرا وتعمل لايك وتعلّق عادي 🌻</p></div>' : '');
     shell('home', 'الرئيسية', `<div id="pwrap">${top}</div><div id="plist"><div class="card"><p class="muted">بحمّل…</p></div></div>`);
-    wireComp(); wireAdmin(); paintPosts();
+    wireComp(); paintPosts();
   }
 
   function render() {
@@ -389,6 +397,12 @@
     const [, r, id] = (location.hash || '#/home').split('/');
     ({ home: homeView, lessons: lessonsView, lesson: () => lessonView(id), quizzes: () => course().lessons ? quizzesView() : lessonsView(), homework: () => course().lessons ? homeworkView() : lessonsView(), hw: () => course().lessons ? hwView(id) : lessonsView(), qz: () => course().lessons ? qzView(id) : lessonsView(), feed: feedView, tips: tipsView, reels: reelsView, pdf: () => course().lessons ? pdfView(id) : lessonsView() }[r] || homeView)();
   }
+  document.addEventListener('click', ev => {
+    const pop = document.getElementById('admpop'); if (!pop || pop.hidden) return;
+    const ab = document.getElementById('admb');
+    if (pop.contains(ev.target) || (ab && ab.contains(ev.target))) return;
+    pop.hidden = true; ADMPOP = false;
+  });
   window.addEventListener('hashchange', render);
   (async () => { if (store.get('ec.admin') === '1') { try { await adminInit(false); } catch (e) {} } render(); })();
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
