@@ -219,7 +219,7 @@
   const canPost = () => !!(ADM && ADM.currentUser) || !!(CFG && CFG.studentsCanPost);
   async function loadCfg(force) {
     if (CFG && !force) return CFG;
-    try { const r = await fetch(FB + '/config/app?r=' + Date.now()); if (r.ok) { const d = await r.json(); CFG = { studentsCanPost: !!(d.fields && d.fields.studentsCanPost && d.fields.studentsCanPost.booleanValue) }; } } catch (e) {}
+    try { const r = await fetch(FB + '/config/app', { cache: 'no-store' }); if (r.ok) { const d = await r.json(); CFG = { studentsCanPost: !!(d.fields && d.fields.studentsCanPost && d.fields.studentsCanPost.booleanValue) }; } } catch (e) {}
     CFG = CFG || { studentsCanPost: false }; return CFG;
   }
   async function setFlag(v) {
