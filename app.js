@@ -665,6 +665,7 @@
       await fetch(FB + '/chats/' + CHAT.tid + '/msgs/' + mid + '?updateMask.fieldPaths=react.' + encodeURIComponent(key),
         { method: 'PATCH', body: JSON.stringify({ fields: { react: { mapValue: { fields: inner } } } }) });
     } catch (e) {}
+    const cb = document.getElementById('chatbody'); if (cb) { cb.dataset.n = ''; cb.dataset.sig = ''; }
     if (ADM && ADM.currentUser && CHAT.tid) chatThread(CHAT.tid, true); else chatStudent(true);
   }
   function wireRx() {
