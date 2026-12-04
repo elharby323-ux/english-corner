@@ -689,6 +689,7 @@
       body.dataset.n = String(m.length);
       body.scrollTop = body.scrollHeight;
     }
+    wireRx();
     const foot = document.getElementById('chatfoot'); foot.hidden = false;
     const nmEl = document.getElementById('chatname');
     if (nmEl) nmEl.hidden = !!store.get('ec.name');
