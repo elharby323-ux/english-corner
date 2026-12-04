@@ -607,17 +607,26 @@
   function closeChat() {
     const ov = document.getElementById('chatov'); if (ov) ov.remove();
     clearInterval(CHAT.timer); CHAT.timer = null; CHAT.tid = null;
+    const vv = window.visualViewport;
+    if (vv && CHAT.fit) { vv.removeEventListener('resize', CHAT.fit); vv.removeEventListener('scroll', CHAT.fit); CHAT.fit = null; }
   }
   async function openChat() {
     closeChat();
     const ov = document.createElement('div'); ov.className = 'ovl chatov'; ov.id = 'chatov';
     ov.innerHTML = `<div class="chatw"><div class="chathead"><b id="chatt">المحادثات</b><button type="button" class="chatx" id="chatx" aria-label="قفل">✕</button></div>
       <div class="chatbody" id="chatbody"><p class="muted">بحمّل…</p></div>
-      <div class="chatfoot" id="chatfoot" hidden><input id="chatname" class="pname" maxlength="40" placeholder="اسمك" hidden><div class="cfrow"><input id="chattext" maxlength="500" placeholder="اكتب رسالتك…"><button type="button" class="pbtn pub" id="chatsend">إرسال</button></div></div></div>`;
+      <div class="chatfoot" id="chatfoot" hidden><input id="chatname" class="pname" maxlength="40" placeholder="اسمك" hidden><div class="cfrow"><input id="chattext" maxlength="500" placeholder="اكتب رسالتك…" enterkeyhint="send"><button type="button" class="sendbtn" id="chatsend" aria-label="إرسال">إرسال <span aria-hidden="true">➤</span></button></div></div></div>`;
     document.body.appendChild(ov);
     ov.onclick = e => { if (e.target === ov) closeChat(); };
     document.getElementById('chatx').onclick = closeChat;
     document.getElementById('chatsend').onclick = chatDoSend;
+    const ct = document.getElementById('chattext');
+    if (ct) ct.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); chatDoSend(); } });
+    const vv = window.visualViewport;
+    if (vv) {
+      CHAT.fit = () => { const o = document.getElementById('chatov'); if (!o) return; o.style.height = vv.height + 'px'; o.style.top = vv.offsetTop + 'px'; o.style.bottom = 'auto'; };
+      vv.addEventListener('resize', CHAT.fit); vv.addEventListener('scroll', CHAT.fit); CHAT.fit();
+    }
     if (ADM && ADM.currentUser) await chatList(); else await chatStudent(false);
     CHAT.timer = setInterval(() => { if (!document.getElementById('chatov')) return; if (ADM && ADM.currentUser) { if (CHAT.tid) chatThread(CHAT.tid, true); } else chatStudent(true); }, 6000);
   }
