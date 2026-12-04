@@ -25,27 +25,37 @@
     document.getElementById('code').addEventListener('input', () => { const er = document.getElementById('err'); if (er && er.textContent) er.textContent = ''; });
     document.getElementById('f').onsubmit = async e => {
       e.preventDefault();
+      const el = document.getElementById('err');
       const v = document.getElementById('code').value.toUpperCase().replace(/\s+/g, '');
-      let h = ''; try { h = await sha256(v); } catch (x) {}
-      if (COURSES[h]) { store.set(K.course, h); location.hash = '#/home'; render(); }
-      else document.getElementById('err').textContent = 'الكود غلط، راجع الكود وجرب تاني.';
+      el.textContent = 'بنتحقق…';
+      const r = await checkCode(v);
+      if (r.ok) { store.set(K.course, r.hash); saveAccess({ hash: r.hash, sections: r.sections, premium: r.premium }); el.textContent = ''; location.hash = '#/home'; render(); }
+      else el.textContent = codeErr(r);
     };
   }
 
   function shell(tab, title, body, back) {
-    const c = course();
-    const base = c.lessons ? [['lessons', 'الدروس', '🎧'], ['quizzes', 'الكويزات', '✅'], ['homework', 'الواجبات', '📝'], ['feed', 'المقالات', '📰'], ['tips', 'نصائح', '💡'], ['reels', 'ريلز', '🎬']] : [['feed', 'المقالات', '📰'], ['tips', 'نصائح', '💡'], ['reels', 'ريلز', '🎬']];
-    const mid = Math.ceil(base.length / 2), TL = base.slice(0, mid), TR = base.slice(mid);
+    const c = course(), S = SEC();
+    const base = [];
+    if (c.lessons && S.lessons) base.push(['lessons', 'الدروس', '🎧']);
+    if (c.lessons && S.quizzes) base.push(['quizzes', 'الكويزات', '✅']);
+    if (c.lessons && S.homework) base.push(['homework', 'الواجبات', '📝']);
+    if (S.articles) base.push(['feed', 'المقالات', '📰']);
+    base.push(['tips', 'نصائح', '💡']);
+    if (S.reels) base.push(['reels', 'ريلز', '🎬']);
     const tabA = t => `<a href="#/${t[0]}" class="${t[0] === tab ? 'on' : ''}"><i>${t[2]}</i>${t[1]}</a>`;
-    const homeA = `<a href="#/home" class="hm${tab === 'home' ? ' on' : ''}"><i>🏠</i>الرئيسية</a>`;
-    const padA = '<span class="tsp"></span>'.repeat(Math.abs(TL.length - TR.length));
-    const tabsHtml = TL.map(tabA).join('') + homeA + TR.map(tabA).join('') + padA;
+    let tabsHtml;
+    if (S.timeline) {
+      const mid = Math.ceil(base.length / 2), TL = base.slice(0, mid), TR = base.slice(mid);
+      const homeA = `<a href="#/home" class="hm${tab === 'home' ? ' on' : ''}"><i>🏠</i>الرئيسية</a>`;
+      tabsHtml = TL.map(tabA).join('') + homeA + TR.map(tabA).join('');
+    } else tabsHtml = base.map(tabA).join('');
     $app.innerHTML = `<header class="top">${back ? `<a class="back" href="${back}" aria-label="رجوع">‹</a>` : logoMark}<div class="ttl"><b>${esc(title)}</b><span>${esc(c.name)}</span></div>
       <a class="ghost qb" href="#/quiz" aria-label="اختبار المستوى" title="اختبار المستوى">🎯</a>${ADM && ADM.currentUser ? `<button class="ghost admb" id="admb" aria-label="لوحة المشرف" title="لوحة المشرف"><i>⚙</i><span class="dot${CFG && CFG.studentsCanPost ? ' on' : ''}"></span></button>` : ''}<button class="ghost" id="more" aria-label="القائمة">⋮</button></header>
       ${ADM && ADM.currentUser ? adminPanel() : ''}
       <main class="page">${installBar(tab)}${body}</main>
       <nav class="tabs">${tabsHtml}</nav>
-      <div id="menu" class="menu" hidden>${deferredInstall ? '<button class="btn small" id="inst">تثبيت التطبيق</button>' : ''}<a class="btn small alt" href="${LINKS.telegram}" target="_blank" rel="noopener">قناة التليجرام</a>${ADM && ADM.currentUser ? '<span class="muted small pad">مسجل كمشرف ✓</span>' : '<button class="btn small alt" data-admlogin="1">دخول المشرف</button>'}<button class="btn small alt" id="out">تسجيل الخروج</button></div>`;
+      <div id="menu" class="menu" hidden>${deferredInstall ? '<button class="btn small" id="inst">تثبيت التطبيق</button>' : ''}<a class="btn small alt" href="${LINKS.telegram}" target="_blank" rel="noopener">قناة التليجرام</a>${ADM && ADM.currentUser ? '<span class="muted small pad">مسجل كمشرف ✓</span>' : '<button class="btn small alt" data-admlogin="1">دخول المشرف</button>'}${ADM && ADM.currentUser ? '<button class="btn small alt" id="codesbtn">إدارة الأكواد</button>' : ''}<button class="btn small alt" id="out">تسجيل الخروج</button></div>`;
     document.getElementById('more').onclick = () => { const m = document.getElementById('menu'); m.hidden = !m.hidden; };
     const ab = document.getElementById('admb');
     if (ab) {
@@ -55,7 +65,8 @@
       wireAdmin();
       if (!CFG) loadCfg().then(() => { const d = document.querySelector('#admb .dot'); if (d) d.classList.toggle('on', !!(CFG && CFG.studentsCanPost)); }).catch(() => {});
     }
-    document.getElementById('out').onclick = () => { store.del(K.course); location.hash = ''; render(); };
+    document.getElementById('out').onclick = () => { store.del(K.course); store.del('ec.access'); location.hash = ''; render(); };
+    const cb = document.getElementById('codesbtn'); if (cb) cb.onclick = () => { document.getElementById('menu').hidden = true; codesOverlay(); };
     const i = document.getElementById('inst'); if (i) i.onclick = async () => { deferredInstall.prompt(); deferredInstall = null; render(); };
     const i2 = document.getElementById('inst2'); if (i2) i2.onclick = async () => { deferredInstall.prompt(); deferredInstall = null; render(); };
     window.scrollTo(0, 0);
@@ -73,7 +84,7 @@
   const safe = k => String(k).replace(/[^A-Za-z0-9]/g, '_');
   const liked = k => store.get('ec.like.' + k) === '1';
   let LC = null, ADM = null, paintT = 0, ADMPOP = false, lastRoute = '';
-  async function fq(q) { const r = await fetch(FB + ':runQuery', { method: 'POST', body: JSON.stringify({ structuredQuery: q }) }); if (!r.ok) throw new Error(r.status); return (await r.json()).filter(x => x.document).map(x => x.document); }
+  async function fq(q, tok) { const r = await fetch(FB + ':runQuery', { method: 'POST', headers: tok ? { Authorization: 'Bearer ' + tok } : {}, body: JSON.stringify({ structuredQuery: q }) }); if (!r.ok) throw new Error(r.status); return (await r.json()).filter(x => x.document).map(x => x.document); }
   async function loadLikes(force) { if (LC && !force) return LC; const d = await fq({ from: [{ collectionId: 'likes' }], limit: 500 }); LC = {}; d.forEach(x => { LC[x.name.split('/').pop()] = +(x.fields.n.integerValue || 0); }); return LC; }
   function paintLikes() { document.querySelectorAll('.soc').forEach(s => { const n = LC && LC[s.dataset.k]; const b = s.querySelector('.lc'); if (b) b.textContent = n > 0 ? n : ''; }); }
   function likeBtn(k) { k = safe(k); clearTimeout(paintT); paintT = setTimeout(() => { loadLikes().then(paintLikes).catch(() => {}); }, 60);
@@ -416,6 +427,7 @@
     } catch (e) { inBox.innerHTML = '<button type="button" class="ovx" aria-label="قفل">✕</button><p class="muted">الميديا مش راضية تتحمّل.</p>'; }
   }
   async function homeView() {
+    if (!SEC().timeline) { location.hash = '#/' + firstAllowed(); return; }
     await loadCfg(true);
     const adm = !!(ADM && ADM.currentUser);
     const top = canPost() ? composer() : (CFG && !CFG.studentsCanPost ? '<div class="card"><p class="muted small" style="margin:0">النشر مقفول دلوقتي. تقدر تقرا وتعمل لايك وتعلّق عادي 🌻</p></div>' : '');
@@ -425,7 +437,10 @@
 
   function render() {
     if (!course()) return loginView();
+    const S = SEC();
     const [, r, id] = (location.hash || '#/home').split('/');
+    const okRoute = { home: S.timeline, lessons: S.lessons, lesson: S.lessons, quizzes: S.quizzes, homework: S.homework, hw: S.homework, feed: S.articles, reels: S.reels, pdf: S.lessons, tips: true, quiz: true };
+    if (r && okRoute[r] === false) { location.hash = '#/' + (S.timeline ? 'home' : firstAllowed()); return; }
     if (r === 'quiz' && lastRoute !== 'quiz') quizStart();
     lastRoute = r;
     ({ home: homeView, quiz: quizView, lessons: lessonsView, lesson: () => lessonView(id), quizzes: () => course().lessons ? quizzesView() : lessonsView(), homework: () => course().lessons ? homeworkView() : lessonsView(), hw: () => course().lessons ? hwView(id) : lessonsView(), qz: () => course().lessons ? qzView(id) : lessonsView(), feed: feedView, tips: tipsView, reels: reelsView, pdf: () => course().lessons ? pdfView(id) : lessonsView() }[r] || homeView)();
@@ -599,6 +614,124 @@
     f.onclick = () => openChat();
     refreshBadge();
     clearInterval(CHAT.bg); CHAT.bg = setInterval(refreshBadge, 25000);
+  }
+
+
+  /* ---------- access codes ---------- */
+  const SECKEYS = ['lessons', 'quizzes', 'homework', 'articles', 'reels', 'timeline'];
+  const SECALL = () => ({ lessons: true, quizzes: true, homework: true, articles: true, reels: true, timeline: true });
+  let ACCESS = null;
+  try { ACCESS = JSON.parse(store.get('ec.access') || 'null'); } catch (e) { ACCESS = null; }
+  const SEC = () => (ACCESS && ACCESS.sections) || SECALL();
+  const firstAllowed = () => { const S = SEC(), c = course(); if (c && c.lessons && S.lessons) return 'lessons'; if (c && c.lessons && S.quizzes) return 'quizzes'; if (S.articles) return 'feed'; if (S.reels) return 'reels'; return 'tips'; };
+  function saveAccess(a) { ACCESS = a; store.set('ec.access', JSON.stringify(a)); }
+  async function checkCode(v) {
+    let h = ''; try { h = await sha256(v); } catch (e) {}
+    let d = null;
+    try { const r = await fetch(FB + '/codes/' + h, { cache: 'no-store' }); if (r.ok) d = await r.json(); } catch (e) {}
+    if (!d) return COURSES[h] ? { ok: true, hash: h, sections: SECALL(), premium: true } : { err: 'wrong' };
+    const f = d.fields || {};
+    const now = Date.now();
+    const from = f.from && f.from.timestampValue ? Date.parse(f.from.timestampValue) : 0;
+    const until = f.until && f.until.timestampValue ? Date.parse(f.until.timestampValue) : 0;
+    if (from && now < from) return { err: 'notyet', from: from };
+    if (until && now > until) return { err: 'expired', until: until };
+    const max = f.max ? +(f.max.integerValue || 0) : 0;
+    const used = f.used ? +(f.used.integerValue || 0) : 0;
+    const mine = store.get('ec.used.' + h) === '1';
+    if (max > 0 && used >= max && !mine) return { err: 'full' };
+    const sec = {};
+    const sf = (f.sections && f.sections.mapValue && f.sections.mapValue.fields) || {};
+    SECKEYS.forEach(k => { sec[k] = !!(sf[k] && sf[k].booleanValue); });
+    if (max > 0 && !mine) {
+      store.set('ec.used.' + h, '1');
+      fetch(FB + ':commit', { method: 'POST', body: JSON.stringify({ writes: [{ transform: { document: FBP + '/codes/' + h, fieldTransforms: [{ fieldPath: 'used', increment: { integerValue: 1 } }] } }] }) }).catch(() => {});
+    }
+    return { ok: true, hash: h, sections: sec, premium: !!(f.premium && f.premium.booleanValue) };
+  }
+  const codeErr = r => {
+    if (r.err === 'wrong') return 'الكود غلط، راجع الكود وجرب تاني.';
+    if (r.err === 'expired') return 'الكود ده انتهت صلاحيته. كلم مستر علي على واتساب.';
+    if (r.err === 'notyet') return 'الكود ده لسه مش مفعّل. هيشتغل من ' + new Date(r.from).toLocaleDateString('ar-EG');
+    if (r.err === 'full') return 'الكود ده وصل لآخر عدد طلبة مسموح. كلم مستر علي.';
+    return 'مش قادر أتحقق من الكود دلوقتي، جرّب تاني.';
+  };
+
+  /* ---------- admin: codes screen ---------- */
+  let CODES = [];
+  function codesOverlay() {
+    const ov = document.createElement('div'); ov.className = 'ovl codesov'; ov.id = 'codesov';
+    ov.innerHTML = `<div class="codesw"><div class="chathead"><b>إدارة الأكواد</b><button type="button" class="chatx" id="codesx" aria-label="قفل">✕</button></div>
+      <div class="codesbody" id="codesbody"><p class="muted">بحمّل…</p></div></div>`;
+    document.body.appendChild(ov);
+    ov.onclick = e => { if (e.target === ov) ov.remove(); };
+    document.getElementById('codesx').onclick = () => ov.remove();
+    loadCodes();
+  }
+  function secSummary(sec) {
+    const L = [['lessons', 'دروس'], ['quizzes', 'كويزات'], ['homework', 'واجبات'], ['articles', 'مقالات'], ['reels', 'ريلز'], ['timeline', 'تايم لاين']];
+    return L.filter(x => sec && sec[x[0]]).map(x => x[1]).join(' · ') || 'مفيش أقسام';
+  }
+  async function loadCodes() {
+    const box = document.getElementById('codesbody'); if (!box) return;
+    let metas = [];
+    try { const tk = ADM && ADM.currentUser ? await ADM.currentUser.getIdToken() : ''; metas = await fq({ from: [{ collectionId: 'codesMeta' }], orderBy: [{ field: { fieldPath: 'ts' }, direction: 'DESCENDING' }], limit: 100 }, tk); } catch (e) {}
+    const rows = [];
+    for (const m of metas) {
+      const id = m.name.split('/').pop(), f = m.fields || {};
+      let live = null;
+      try { const r = await fetch(FB + '/codes/' + id, { cache: 'no-store' }); if (r.ok) live = (await r.json()).fields || {}; } catch (e) {}
+      const used = live && live.used ? +(live.used.integerValue || 0) : 0;
+      const max = live && live.max ? +(live.max.integerValue || 0) : 0;
+      const until = live && live.until && live.until.timestampValue ? new Date(live.until.timestampValue).toLocaleDateString('ar-EG') : 'مفتوح';
+      const secf = (live && live.sections && live.sections.mapValue && live.sections.mapValue.fields) || {};
+      const sec = {}; SECKEYS.forEach(k => { sec[k] = !!(secf[k] && secf[k].booleanValue); });
+      const fromRaw = live && live.from && live.from.timestampValue ? new Date(live.from.timestampValue).toISOString().slice(0, 10) : '';
+      const untilRaw = live && live.until && live.until.timestampValue ? new Date(live.until.timestampValue).toISOString().slice(0, 10) : '';
+      rows.push({ id: id, code: (f.code || {}).stringValue || '', used: used, max: max, until: until, fromRaw: fromRaw, untilRaw: untilRaw, sec: sec });
+    }
+    CODES = rows;
+    box.innerHTML = `<button type="button" class="pbtn pub" id="newcode" style="margin:0 0 12px">+ كود جديد</button>` +
+      (rows.length ? rows.map((r, i) => `<button type="button" class="coderow" data-code="${i}"><b dir="ltr">${esc(r.code)}</b><small>${secSummary(r.sec)}</small><span class="crowfoot"><time>${r.used}${r.max ? ' / ' + r.max : ''} طالب · لحد ${esc(r.until)}</time></span></button>`).join('') : '<p class="muted">لسه مفيش أكواد غير الأكواد الأساسية.</p>');
+    document.getElementById('newcode').onclick = () => codeForm(null);
+    box.querySelectorAll('[data-code]').forEach(b => b.onclick = () => codeForm(CODES[+b.dataset.code]));
+  }
+  function codeForm(row) {
+    const box = document.getElementById('codesbody'); if (!box) return;
+    const sec = row ? row.sec : SECALL();
+    const d = v => v && v !== 'مفتوح' ? v : '';
+    box.innerHTML = `<div class="codeform">
+      <label>الكود</label><input id="cinput" dir="ltr" maxlength="40" placeholder="ZERO-2026" value="${row ? esc(row.code) : ''}" ${row ? 'readonly' : ''}>
+      <label>الأقسام اللي الكود بيفتحها</label>
+      <div class="seclist">${[['lessons', 'الدروس'], ['quizzes', 'الكويزات'], ['homework', 'الواجبات'], ['articles', 'المقالات'], ['reels', 'ريلز'], ['timeline', 'التايم لاين']].map(x => `<label class="secck"><input type="checkbox" data-sec="${x[0]}" ${sec[x[0]] ? 'checked' : ''}> ${x[1]}</label>`).join('')}</div>
+      <label>يبدأ من (اختياري)</label><input type="date" id="cfrom" value="${row && row.fromRaw ? row.fromRaw : ''}">
+      <label>لحد تاريخ (اختياري)</label><input type="date" id="cuntil" value="${row && row.untilRaw ? row.untilRaw : ''}">
+      <label>أقصى عدد طلبة (0 = مفتوح)</label><input type="number" id="cmax" min="0" step="1" value="${row ? row.max : 0}">
+      <div class="prow"><button type="button" class="pbtn pub" id="csave">حفظ</button><button type="button" class="pbtn" id="cback">رجوع</button></div>
+      <p class="muted small" id="cstat"></p></div>`;
+    document.getElementById('cback').onclick = () => loadCodes();
+    document.getElementById('csave').onclick = () => saveCode(row);
+  }
+  async function saveCode(row) {
+    const st = m => { const s = document.getElementById('cstat'); if (s) s.textContent = m; };
+    const code = (document.getElementById('cinput').value || '').toUpperCase().replace(/\s+/g, '');
+    if (!code) return st('اكتب الكود الأول');
+    const sec = {}; SECKEYS.forEach(k => { sec[k] = !!document.querySelector('[data-sec=' + k + ']').checked; });
+    if (!SECKEYS.some(k => sec[k])) return st('اختار قسم واحد على الأقل');
+    const fromV = document.getElementById('cfrom').value, untilV = document.getElementById('cuntil').value;
+    const maxV = Math.max(0, parseInt(document.getElementById('cmax').value || '0', 10) || 0);
+    if (fromV && untilV && untilV < fromV) return st('تاريخ النهاية قبل البداية');
+    const tok = await ADM.currentUser.getIdToken();
+    const H = { Authorization: 'Bearer ' + tok };
+    const h = await sha256(code);
+    const fields = { sections: { mapValue: { fields: SECKEYS.reduce((o, k) => { o[k] = { booleanValue: sec[k] }; return o; }, {}) } }, premium: { booleanValue: false }, max: { integerValue: maxV }, used: { integerValue: row ? row.used : 0 } };
+    if (fromV) fields.from = { timestampValue: new Date(fromV + 'T00:00:00').toISOString() };
+    if (untilV) fields.until = { timestampValue: new Date(untilV + 'T23:59:59').toISOString() };
+    st('بحفظ…');
+    const a = await fetch(FB + '/codes/' + h, { method: 'PATCH', headers: H, body: JSON.stringify({ fields: fields }) });
+    const b = await fetch(FB + '/codesMeta/' + h, { method: 'PATCH', headers: H, body: JSON.stringify({ fields: { code: { stringValue: code }, ts: { timestampValue: new Date().toISOString() } } }) });
+    if (!a.ok || !b.ok) return st('الحفظ مامشيش (' + a.status + '/' + b.status + ')');
+    st('اتحفظ ✓'); setTimeout(loadCodes, 600);
   }
 
   document.addEventListener('click', ev => {
