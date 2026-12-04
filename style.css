@@ -101,3 +101,12 @@ audio{width:100%;margin:4px 0}
 .admph{display:flex;flex-direction:column;gap:2px;margin-bottom:10px}
 .admph b{color:var(--navy);font-size:16px}
 .admpop .pbtn{width:100%;margin:0}
+
+/* composer: one attach button + file row */
+[hidden]{display:none!important}
+.attmenu{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;padding:8px;border:1px dashed #ecdcb2;border-radius:12px;background:#fffdf6}
+.attmenu button{border:1px solid #ecdcb2;background:#fff;border-radius:12px;padding:7px 12px;font:inherit;font-size:15px;cursor:pointer;color:var(--navy)}
+.pfile{display:flex;flex-direction:column;gap:2px;width:100%;text-align:start;border:1px solid #ecdcb2;border-radius:12px;background:#fffdf6;padding:10px 12px;margin:0 0 10px;font:inherit;cursor:pointer;color:var(--navy)}
+.pfile small{color:var(--muted);font-size:12px}
+.fileprev{display:inline-flex;align-items:center;gap:8px;border:1px solid #ecdcb2;background:#fffdf6;border-radius:12px;padding:8px 12px;margin-top:10px}
+.fileprev small{color:var(--muted)}
