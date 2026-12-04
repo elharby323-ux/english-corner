@@ -586,7 +586,7 @@
   const seenKey = () => 'ec.cseen.' + CID();
   let CHAT = { tid: null, timer: null, bg: null };
   function chatThreads() { return fq({ from: [{ collectionId: 'chats' }], orderBy: [{ field: { fieldPath: 'lastTs' }, direction: 'DESCENDING' }], limit: 50 }).then(d => d.map(x => ({ id: x.name.split('/').pop(), f: x.fields || {} }))); }
-  function chatMsgs(tid) { return fetch(FB + '/chats/' + tid + ':runQuery', { method: 'POST', body: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'msgs' }], orderBy: [{ field: { fieldPath: 'ts' }, direction: 'ASCENDING' }], limit: 200 } }) }).then(r => r.ok ? r.json() : Promise.reject(new Error('q' + r.status))).then(a => a.filter(x => x.document).map(x => ({ f: x.document.fields || {} }))); }
+  function chatMsgs(tid) { return fetch(FB + '/chats/' + tid + ':runQuery', { method: 'POST', body: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'msgs' }], orderBy: [{ field: { fieldPath: 'ts' }, direction: 'ASCENDING' }], limit: 200 } }) }).then(r => r.ok ? r.json() : Promise.reject(new Error('q' + r.status))).then(a => a.filter(x => x.document).map(x => ({ id: x.document.name.split('/').pop(), f: x.document.fields || {} }))); }
   async function chatSend(tid, from, text, name) {
     const ts = new Date().toISOString(), cut = text.slice(0, 500);
     const first = { fields: { name: { stringValue: name || 'طالب' }, last: { stringValue: cut.slice(0, 120) }, lastTs: { timestampValue: ts }, unread: { integerValue: 0 }, ts: { timestampValue: ts } } };
@@ -630,8 +630,54 @@
     if (ADM && ADM.currentUser) await chatList(); else await chatStudent(false);
     CHAT.timer = setInterval(() => { if (!document.getElementById('chatov')) return; if (ADM && ADM.currentUser) { if (CHAT.tid) chatThread(CHAT.tid, true); } else chatStudent(true); }, 6000);
   }
+  const RXEMO = ['❤️', '👍', '😂', '😮', '😢', '🙏'];
+  const rxActor = () => (ADM && ADM.currentUser ? 'a' : CID());
+  function rxMapOf(x) {
+    const rf = (x.f.react && x.f.react.mapValue && x.f.react.mapValue.fields) || {};
+    const out = {};
+    Object.keys(rf).forEach(k => { const e = rf[k] && rf[k].stringValue; if (e) out[k] = e; });
+    return out;
+  }
   function msgHtml(m) {
-    return m.map(x => `<div class="msg ${(x.f.from || {}).stringValue === 'a' ? 'a' : 's'}"><span>${esc((x.f.text || {}).stringValue || '')}</span><time>${fmtDate((x.f.ts || {}).timestampValue)}</time></div>`).join('');
+    return m.map(x => {
+      const mine = rxMapOf(x), counts = {};
+      Object.keys(mine).forEach(k => { counts[mine[k]] = (counts[mine[k]] || 0) + 1; });
+      const chips = Object.keys(counts).map(e => `<span class="rx">${e}${counts[e] > 1 ? ' <b>' + counts[e] + '</b>' : ''}</span>`).join('');
+      return `<div class="msg ${(x.f.from || {}).stringValue === 'a' ? 'a' : 's'}" data-mid="${x.id}"><span>${esc((x.f.text || {}).stringValue || '')}</span><time>${fmtDate((x.f.ts || {}).timestampValue)}</time>${chips ? `<div class="rxs">${chips}</div>` : ''}</div>`;
+    }).join('');
+  }
+  let rxTimer = null;
+  function openRxPicker(el) {
+    document.querySelectorAll('.rxpick').forEach(x => x.remove());
+    const mid = el && el.dataset.mid; if (!mid) return;
+    const p = document.createElement('div'); p.className = 'rxpick';
+    p.innerHTML = RXEMO.map(e => `<button type="button" data-rx="${e}" aria-label="${e}">${e}</button>`).join('');
+    el.appendChild(p);
+    p.querySelectorAll('[data-rx]').forEach(b => b.onclick = ev => { ev.stopPropagation(); const e = b.dataset.rx; p.remove(); setReact(mid, e); });
+  }
+  async function setReact(mid, emoji) {
+    if (!CHAT.tid || !mid) return;
+    const key = rxActor();
+    const cur = (CHAT.rx && CHAT.rx[mid]) || null;
+    const val = cur === emoji ? null : emoji;
+    const inner = {}; inner[key] = val ? { stringValue: val } : { nullValue: null };
+    try {
+      await fetch(FB + '/chats/' + CHAT.tid + '/msgs/' + mid + '?updateMask.fieldPaths=react.' + encodeURIComponent(key),
+        { method: 'PATCH', body: JSON.stringify({ fields: { react: { mapValue: { fields: inner } } } }) });
+    } catch (e) {}
+    if (ADM && ADM.currentUser && CHAT.tid) chatThread(CHAT.tid, true); else chatStudent(true);
+  }
+  function wireRx() {
+    const body = document.getElementById('chatbody'); if (!body || body.dataset.rxw) return;
+    body.dataset.rxw = '1';
+    const start = e => { const el = e.target.closest && e.target.closest('[data-mid]'); if (!el) return; clearTimeout(rxTimer); rxTimer = setTimeout(() => openRxPicker(el), 450); };
+    const stop = () => clearTimeout(rxTimer);
+    body.addEventListener('pointerdown', start);
+    body.addEventListener('pointerup', stop);
+    body.addEventListener('pointercancel', stop);
+    body.addEventListener('pointermove', stop);
+    body.addEventListener('contextmenu', e => { const el = e.target.closest && e.target.closest('[data-mid]'); if (el) { e.preventDefault(); openRxPicker(el); } });
+    body.addEventListener('click', e => { if (!e.target.closest || !e.target.closest('.rxpick')) document.querySelectorAll('.rxpick').forEach(x => x.remove()); });
   }
   async function chatStudent(silent) {
     const body = document.getElementById('chatbody'); if (!body) return;
@@ -668,11 +714,15 @@
     const bk = document.getElementById('chatback'); if (bk) bk.onclick = () => chatList();
     let m = [];
     try { m = await chatMsgs(tid); } catch (e) { if (!silent) body.innerHTML = '<p class="muted">مش قادر أحمّل المحادثة.</p>'; return; }
-    if (body.dataset.n !== String(m.length)) {
+    CHAT.rx = {};
+    m.forEach(x => { const r = rxMapOf(x), k = rxActor(); if (r[k]) CHAT.rx[x.id] = r[k]; });
+    const sig = m.map(x => x.id + ':' + Object.keys(rxMapOf(x)).map(k => k + '=' + rxMapOf(x)[k]).join(',')).join('|');
+    if (body.dataset.sig !== sig) {
       body.innerHTML = m.length ? msgHtml(m) : '<p class="muted">مفيش رسايل لسه.</p>';
-      body.dataset.n = String(m.length);
+      body.dataset.sig = sig; body.dataset.n = String(m.length);
       body.scrollTop = body.scrollHeight;
     }
+    wireRx();
     document.getElementById('chatfoot').hidden = false;
     if (!silent) { await fetch(FB + '/chats/' + tid + '?updateMask.fieldPaths=unread', { method: 'PATCH', body: JSON.stringify({ fields: { unread: { integerValue: 0 } } }) }).catch(() => {}); refreshBadge(); }
   }
