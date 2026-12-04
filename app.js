@@ -22,6 +22,7 @@
       <p class="muted small">الكود وصلك من مستر علي. لو معاكش كود كلمه على واتساب.</p>
       ${ios ? '<p class="muted small">لإضافة التطبيق على الآيفون: زر المشاركة ثم "إضافة إلى الشاشة الرئيسية".</p>' : ''}
       <a class="link" href="${LINKS.whatsapp}" target="_blank" rel="noopener">واتساب مستر علي</a></div></main>`;
+    document.getElementById('code').addEventListener('input', () => { const er = document.getElementById('err'); if (er && er.textContent) er.textContent = ''; });
     document.getElementById('f').onsubmit = async e => {
       e.preventDefault();
       const v = document.getElementById('code').value.toUpperCase().replace(/\s+/g, '');
