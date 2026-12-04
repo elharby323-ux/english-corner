@@ -56,7 +56,7 @@
       ${ADM && ADM.currentUser ? adminPanel() : ''}
       <main class="page">${installBar(tab)}${body}</main>
       <nav class="tabs">${tabsHtml}</nav>
-      <div id="menu" class="menu" hidden>${deferredInstall ? '<button class="btn small" id="inst">تثبيت التطبيق</button>' : ''}<a class="btn small alt" href="${LINKS.telegram}" target="_blank" rel="noopener">قناة التليجرام</a>${ADM && ADM.currentUser ? '<span class="muted small pad">مسجل كمشرف ✓</span>' : '<button class="btn small alt" data-admlogin="1">دخول المشرف</button>'}${ADM && ADM.currentUser ? '<button class="btn small alt" id="codesbtn">إدارة الأكواد</button>' : ''}<button class="btn small alt" id="out">تسجيل الخروج</button></div>`;
+      <div id="menu" class="menu" hidden>${deferredInstall ? '<button class="btn small" id="inst">تثبيت التطبيق</button>' : ''}<a class="btn small alt" href="${LINKS.telegram}" target="_blank" rel="noopener">قناة التليجرام</a>${ADM && ADM.currentUser ? '<span class="muted small pad">مسجل كمشرف ✓</span>' : '<button class="btn small alt" data-admlogin="1">دخول المشرف</button>'}${ADM && ADM.currentUser ? '<button class="btn small alt" id="codesbtn">إدارة الأكواد</button>' : ''}${ADM && ADM.currentUser ? '<button class="btn small alt" id="resbtn">نتائج الطلبة</button>' : ''}<button class="btn small alt" id="out">تسجيل الخروج</button></div>`;
     document.getElementById('more').onclick = () => { const m = document.getElementById('menu'); m.hidden = !m.hidden; };
     const ab = document.getElementById('admb');
     if (ab) {
@@ -68,6 +68,7 @@
     }
     document.getElementById('out').onclick = () => { store.del(K.course); store.del('ec.access'); location.hash = ''; render(); };
     const cb = document.getElementById('codesbtn'); if (cb) cb.onclick = () => { document.getElementById('menu').hidden = true; codesOverlay(); };
+    const rb = document.getElementById('resbtn'); if (rb) rb.onclick = () => { document.getElementById('menu').hidden = true; resultsOverlay(); };
     const i = document.getElementById('inst'); if (i) i.onclick = async () => { deferredInstall.prompt(); deferredInstall = null; render(); };
     const i2 = document.getElementById('inst2'); if (i2) i2.onclick = async () => { deferredInstall.prompt(); deferredInstall = null; render(); };
     window.scrollTo(0, 0);
@@ -573,12 +574,27 @@
     let lvl = '', line = '';
     for (const [max, l, ln] of set.bands) { if (n <= max) { lvl = l; line = ln; break; } }
     const ar = v => String(v).replace(/[0-9]/g, d => '٠١٢٣٤٥٦٧٨٩'[+d]);
+    const nm = (store.get('ec.name') || '').trim();
+    const nmBox = nm
+      ? `<p class="muted small" id="resstat">اتسجلت نتيجتك باسم ${esc(nm)} ✓</p>`
+      : `<div class="resname"><label for="resname">اسمك، عشان النتيجة توصل لمستر علي</label><input id="resname" maxlength="40" placeholder="اسمك"><button type="button" class="btn small" id="ressave">احفظ نتيجتي</button><p class="muted small" id="resstat"></p></div>`;
     shell('quiz', 'نتيجة الاختبار', `<div class="card result"><b>${ar(n)} من ${ar(QZ.length)}</b>
       <p class="muted">${ar(pct)}٪ صح</p>
       <h2>مستواك: ${lvl}</h2>
       <p>${line}</p>
+      ${nmBox}
       <div class="prow" style="justify-content:center"><a class="btn" href="#/lessons">ابدأ من الدروس</a><button type="button" class="btn small alt" id="qagain">أعد الاختبار</button></div></div>`, '#/quiz');
     const a = document.getElementById('qagain'); if (a) a.onclick = () => { quizStart(QID); render(); };
+    if (nm) saveResult(QID, set.t, n, QZ.length);
+    const rs = document.getElementById('ressave');
+    if (rs) rs.onclick = () => {
+      const v = (document.getElementById('resname').value || '').trim();
+      const stt = document.getElementById('resstat');
+      if (!v) { stt.textContent = 'اكتب اسمك الأول'; return; }
+      store.set('ec.name', v);
+      saveResult(QID, set.t, n, QZ.length);
+      if (stt) stt.textContent = 'اتسجلت ✓';
+    };
   }
 
   /* ---------- one-to-one chat ---------- */
@@ -799,6 +815,62 @@
     if (r.err === 'full') return 'الكود ده وصل لآخر عدد طلبة مسموح. كلم مستر علي.';
     return 'مش قادر أتحقق من الكود دلوقتي، جرّب تاني.';
   };
+
+  /* ---------- student results log ---------- */
+  async function saveResult(qid, quiz, score, total) {
+    const nm = (store.get('ec.name') || '').trim();
+    if (!nm) return;
+    const k = 'ec.rlog.' + qid;
+    if (store.get(k) === String(score)) return;
+    try {
+      const r = await fetch(FB + '/results', { method: 'POST', body: JSON.stringify({ fields: {
+        name: { stringValue: nm.slice(0, 40) },
+        quiz: { stringValue: String(quiz).slice(0, 80) },
+        score: { integerValue: Math.max(0, Math.min(100, +score || 0)) },
+        total: { integerValue: Math.max(1, Math.min(100, +total || 1)) },
+        ts: { timestampValue: new Date().toISOString() }
+      } }) });
+      if (r.ok) store.set(k, String(score));
+    } catch (e) {}
+  }
+  let RESULTS = [];
+  function resultsOverlay() {
+    const ov = document.createElement('div'); ov.className = 'ovl codesov'; ov.id = 'resov';
+    ov.innerHTML = `<div class="codesw"><div class="chathead"><b>نتائج الطلبة</b><button type="button" class="chatx" id="resx" aria-label="قفل">✕</button></div>
+      <div class="codesbody" id="resbody"><p class="muted">بحمّل…</p></div></div>`;
+    document.body.appendChild(ov);
+    ov.onclick = e => { if (e.target === ov) ov.remove(); };
+    document.getElementById('resx').onclick = () => ov.remove();
+    loadResults();
+  }
+  async function loadResults() {
+    const box = document.getElementById('resbody'); if (!box) return;
+    let docs = [];
+    try { const tk = ADM && ADM.currentUser ? await ADM.currentUser.getIdToken() : ''; docs = await fq({ from: [{ collectionId: 'results' }], orderBy: [{ field: { fieldPath: 'ts' }, direction: 'DESCENDING' }], limit: 200 }, tk); } catch (e) {}
+    RESULTS = docs.map(d => ({ id: d.name.split('/').pop(), f: d.fields || {} }));
+    if (!RESULTS.length) { box.innerHTML = '<p class="muted">لسه مفيش نتايج متسجلة.</p>'; return; }
+    box.innerHTML = RESULTS.map((r, i) => {
+      const nm = (r.f.name || {}).stringValue || 'طالب';
+      const qz = (r.f.quiz || {}).stringValue || '';
+      const sc = +((r.f.score || {}).integerValue || 0), tt = +((r.f.total || {}).integerValue || 0);
+      const d = r.f.ts && r.f.ts.timestampValue ? new Date(r.f.ts.timestampValue) : null;
+      const ds = d ? d.toLocaleDateString('ar-EG') + ' · ' + d.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }) : '';
+      return `<div class="resrow"><span class="grow"><b>${esc(nm)}</b><small>${esc(qz)} · ${sc} من ${tt}</small><time>${esc(ds)}</time></span><button type="button" class="resdel" data-rdel="${i}" aria-label="حذف النتيجة">🗑</button></div>`;
+    }).join('');
+    box.querySelectorAll('[data-rdel]').forEach(b => b.onclick = () => delResult(RESULTS[+b.dataset.rdel], b));
+  }
+  async function delResult(r, btn) {
+    if (!r || !ADM || !ADM.currentUser) return;
+    const nm = (r.f.name || {}).stringValue || 'طالب';
+    if (!confirm('تحذف نتيجة ' + nm + '؟')) return;
+    if (btn) btn.disabled = true;
+    try {
+      const tk = await ADM.currentUser.getIdToken();
+      const res = await fetch(FB + '/results/' + r.id, { method: 'DELETE', headers: { Authorization: 'Bearer ' + tk } });
+      if (!res.ok) throw new Error(res.status);
+      loadResults();
+    } catch (e) { if (btn) btn.disabled = false; alert('الحذف مامشيش، جرّب تاني.'); }
+  }
 
   /* ---------- admin: codes screen ---------- */
   let CODES = [];
