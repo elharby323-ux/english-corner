@@ -656,13 +656,14 @@
     p.querySelectorAll('[data-rx]').forEach(b => b.onclick = ev => { ev.stopPropagation(); const e = b.dataset.rx; p.remove(); setReact(mid, e); });
   }
   async function setReact(mid, emoji) {
-    if (!CHAT.tid || !mid) return;
+    const tid = CHAT.tid || CID();
+    if (!tid || !mid) return;
     const key = rxActor();
     const cur = (CHAT.rx && CHAT.rx[mid]) || null;
     const val = cur === emoji ? null : emoji;
     const inner = {}; inner[key] = val ? { stringValue: val } : { nullValue: null };
     try {
-      await fetch(FB + '/chats/' + CHAT.tid + '/msgs/' + mid + '?updateMask.fieldPaths=react.' + encodeURIComponent(key),
+      await fetch(FB + '/chats/' + tid + '/msgs/' + mid + '?updateMask.fieldPaths=react.' + encodeURIComponent(key),
         { method: 'PATCH', body: JSON.stringify({ fields: { react: { mapValue: { fields: inner } } } }) });
     } catch (e) {}
     const cb = document.getElementById('chatbody'); if (cb) { cb.dataset.n = ''; cb.dataset.sig = ''; }
