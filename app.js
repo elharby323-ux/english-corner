@@ -72,9 +72,11 @@
     const cfg = { apiKey: 'AIzaSyBl9FIU0NfLdx9jMWUrCjCvlOzTm8dpVl0', authDomain: 'english-corner-comments.firebaseapp.com', projectId: 'english-corner-comments', appId: '1:251725873911:web:2b7e6f43897c55472ec9f2' };
     const V = 'https://www.gstatic.com/firebasejs/10.12.2/';
     const [A, Au] = await Promise.all([import(V + 'firebase-app.js'), import(V + 'firebase-auth.js')]);
-    const auth = Au.getAuth(A.initializeApp(cfg)); await auth.authStateReady();
-    if (!auth.currentUser && popup) await Au.signInWithPopup(auth, new Au.GoogleAuthProvider());
-    if (!auth.currentUser) return null; ADM = auth; store.set('ec.admin', '1'); return ADM;
+    const auth = Au.getAuth(A.initializeApp(cfg));
+    const first = await new Promise(res => { let done = false; const un = Au.onAuthStateChanged(auth, u => { if (done) return; done = true; un(); res(u); }); setTimeout(() => { if (!done) { done = true; res(auth.currentUser); } }, 3000); });
+    if (!first && popup) await Au.signInWithPopup(auth, new Au.GoogleAuthProvider());
+    if (!auth.currentUser) { Au.onAuthStateChanged(auth, u => { if (u && !ADM) { ADM = auth; store.set('ec.admin', '1'); render(); } }); return null; }
+    ADM = auth; store.set('ec.admin', '1'); return ADM;
   }
   async function loadComments(box) {
     const k = box.parentNode.dataset.k; let d;
