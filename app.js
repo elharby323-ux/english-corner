@@ -10,7 +10,8 @@
     const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
     return Array.from(new Uint8Array(b)).map(x => x.toString(16).padStart(2, '0')).join('');
   }
-  const course = () => COURSES[store.get(K.course)];
+  const accRaw = () => { try { return JSON.parse(store.get('ec.access') || 'null'); } catch (e) { return null; } };
+  const course = () => COURSES[store.get(K.course)] || (() => { const a = accRaw(); return a && a.hash === store.get(K.course) ? { id: 'custom', name: '', sub: '', lessons: true } : null; })();
   let deferredInstall = null;
   window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredInstall = e; const pl = document.querySelector('audio,video'); if (!pl || pl.paused) render(); });
 
