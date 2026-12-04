@@ -388,7 +388,6 @@
     ({ home: homeView, lessons: lessonsView, lesson: () => lessonView(id), quizzes: () => course().lessons ? quizzesView() : lessonsView(), homework: () => course().lessons ? homeworkView() : lessonsView(), hw: () => course().lessons ? hwView(id) : lessonsView(), qz: () => course().lessons ? qzView(id) : lessonsView(), feed: feedView, tips: tipsView, reels: reelsView, pdf: () => course().lessons ? pdfView(id) : lessonsView() }[r] || homeView)();
   }
   window.addEventListener('hashchange', render);
-  if (store.get('ec.admin') === '1') adminInit(false).catch(() => {});
-  render();
+  (async () => { if (store.get('ec.admin') === '1') { try { await adminInit(false); } catch (e) {} } render(); })();
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
