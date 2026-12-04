@@ -572,8 +572,9 @@
     const n = QS, pct = Math.round(n / QZ.length * 100);
     let lvl = '', line = '';
     for (const [max, l, ln] of set.bands) { if (n <= max) { lvl = l; line = ln; break; } }
-    shell('quiz', 'نتيجة الاختبار', `<div class="card result"><b>${n} / ${QZ.length}</b>
-      <p class="muted">${pct}% صح</p>
+    const ar = v => String(v).replace(/[0-9]/g, d => '٠١٢٣٤٥٦٧٨٩'[+d]);
+    shell('quiz', 'نتيجة الاختبار', `<div class="card result"><b>${ar(n)} من ${ar(QZ.length)}</b>
+      <p class="muted">${ar(pct)}٪ صح</p>
       <h2>مستواك: ${lvl}</h2>
       <p>${line}</p>
       <div class="prow" style="justify-content:center"><a class="btn" href="#/lessons">ابدأ من الدروس</a><button type="button" class="btn small alt" id="qagain">أعد الاختبار</button></div></div>`, '#/quiz');
