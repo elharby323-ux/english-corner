@@ -179,9 +179,13 @@
     document.querySelectorAll('.player').forEach(p => { const au = p.querySelector('audio'); p.querySelectorAll('.sp').forEach(b => b.onclick = () => { au.playbackRate = +b.dataset.s; p.querySelectorAll('.sp').forEach(x => x.classList.toggle('on', x === b)); }); });
   }
 
+  const LEVELS = [['1', '🎯', 'اختبار تحديد المستوى', '٢٥ سؤال · اعرف مستواك'], ['2', '📘', 'اختبار المستوى المتوسط', '٢٥ سؤال · مستوى أعلى شوية'], ['3', '📕', 'اختبار المستوى المتقدم', '٢٥ سؤال · أصعب مستوى']];
+  const quizListHtml = () => LEVELS.map(x => `<a class="card row" href="#/quiz/${x[0]}"><span class="num">${x[1]}</span><span class="grow"><b>${x[2]}</b><small>${x[3]}</small></span><span class="chev">›</span></a>`).join('');
+  function quizPickView() {
+    shell('quiz', 'الاختبارات', `<p class="muted pad">اختار الاختبار اللي يناسبك. كل اختبار ٢٥ سؤال، والنتيجة تظهر في الآخر.</p>` + quizListHtml(), '#/home');
+  }
   function quizzesView() {
-    const lv = [['1', '🎯', 'اختبار تحديد المستوى', '٢٥ سؤال · اعرف مستواك'], ['2', '📘', 'اختبار المستوى المتوسط', '٢٥ سؤال · مستوى أعلى شوية'], ['3', '📕', 'اختبار المستوى المتقدم', '٢٥ سؤال · أصعب مستوى']];
-    shell('quizzes', 'الكويزات', `<p class="muted pad">جاوب وشوف نتيجتك فورًا. بتتحفظ أفضل نتيجة.</p>` + lv.map(x => `<a class="card row" href="#/quiz/${x[0]}"><span class="num">${x[1]}</span><span class="grow"><b>${x[2]}</b><small>${x[3]}</small></span><span class="chev">›</span></a>`).join('') + QUIZZES.map((z, n) => `<a class="card row" href="#/qz/${n + 1}"><span class="num">✅</span><span class="grow"><b>${esc(z.t)}</b></span>${qscore(n + 1) !== null ? `<span class="badge">${qscore(n + 1)}/5</span>` : ''}<span class="chev">›</span></a>`).join(''));
+    shell('quizzes', 'الكويزات', `<p class="muted pad">جاوب وشوف نتيجتك فورًا. بتتحفظ أفضل نتيجة.</p>` + quizListHtml() + QUIZZES.map((z, n) => `<a class="card row" href="#/qz/${n + 1}"><span class="num">✅</span><span class="grow"><b>${esc(z.t)}</b></span>${qscore(n + 1) !== null ? `<span class="badge">${qscore(n + 1)}/5</span>` : ''}<span class="chev">›</span></a>`).join(''));
   }
 
   function homeworkView() {
@@ -443,7 +447,10 @@
     const [, r, id] = (location.hash || '#/home').split('/');
     const okRoute = { home: S.timeline, lessons: S.lessons, lesson: S.lessons, quizzes: S.quizzes, homework: S.homework, hw: S.homework, feed: S.articles, reels: S.reels, pdf: S.lessons, tips: true, quiz: true };
     if (r && okRoute[r] === false) { location.hash = '#/' + (S.timeline ? 'home' : firstAllowed()); return; }
-    if (r === 'quiz') { const want = Math.min(QSETS.length, Math.max(1, parseInt(id, 10) || 1)); if (lastRoute !== 'quiz' || want !== QID) quizStart(want); }
+    if (r === 'quiz') { const raw = parseInt(id, 10);
+      if (!raw) { lastRoute = r; return quizPickView(); }
+      const want = Math.min(QSETS.length, Math.max(1, raw));
+      if (lastRoute !== 'quiz' || want !== QID) quizStart(want); }
     lastRoute = r;
     ({ home: homeView, quiz: quizView, lessons: lessonsView, lesson: () => lessonView(id), quizzes: () => course().lessons ? quizzesView() : lessonsView(), homework: () => course().lessons ? homeworkView() : lessonsView(), hw: () => course().lessons ? hwView(id) : lessonsView(), qz: () => course().lessons ? qzView(id) : lessonsView(), feed: feedView, tips: tipsView, reels: reelsView, pdf: () => course().lessons ? pdfView(id) : lessonsView() }[r] || homeView)();
   }
@@ -557,7 +564,7 @@
     shell('quiz', set.t, `<div class="card qz"><div class="qzbar"><span>سؤال ${QI + 1} من ${QZ.length}</span><span class="muted small">${'▮'.repeat(QI + 1)}${'▯'.repeat(QZ.length - QI - 1)}</span></div>
       <p class="qq">${esc(it.q)}</p>
       <div class="opts">${it.o.map((o, i) => `<button type="button" class="opt" data-qz="${i}">${esc(o)}</button>`).join('')}</div>
-      <p class="muted small" style="margin:10px 0 0">اختار إجابة واحدة. النتيجة تظهر في الآخر.</p></div>`, '#/home');
+      <p class="muted small" style="margin:10px 0 0">اختار إجابة واحدة. النتيجة تظهر في الآخر.</p></div>`, '#/quiz');
     document.querySelectorAll('[data-qz]').forEach(b => b.onclick = () => { if (+b.dataset.qz === it.a) QS++; QI++; render(); });
   }
   function quizResult() {
@@ -569,7 +576,7 @@
       <p class="muted">${pct}% صح</p>
       <h2>مستواك: ${lvl}</h2>
       <p>${line}</p>
-      <div class="prow" style="justify-content:center"><a class="btn" href="#/lessons">ابدأ من الدروس</a><button type="button" class="btn small alt" id="qagain">أعد الاختبار</button></div></div>`, '#/home');
+      <div class="prow" style="justify-content:center"><a class="btn" href="#/lessons">ابدأ من الدروس</a><button type="button" class="btn small alt" id="qagain">أعد الاختبار</button></div></div>`, '#/quiz');
     const a = document.getElementById('qagain'); if (a) a.onclick = () => { quizStart(QID); render(); };
   }
 
