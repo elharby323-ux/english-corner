@@ -25,19 +25,24 @@
       e.preventDefault();
       const v = document.getElementById('code').value.toUpperCase().replace(/\s+/g, '');
       let h = ''; try { h = await sha256(v); } catch (x) {}
-      if (COURSES[h]) { store.set(K.course, h); location.hash = '#/lessons'; render(); }
+      if (COURSES[h]) { store.set(K.course, h); location.hash = '#/home'; render(); }
       else document.getElementById('err').textContent = 'الكود غلط، راجع الكود وجرب تاني.';
     };
   }
 
   function shell(tab, title, body, back) {
     const c = course();
-    const tabs = c.lessons ? [['lessons', 'الدروس', '🎧'], ['quizzes', 'الكويزات', '✅'], ['homework', 'الواجبات', '📝'], ['feed', 'المقالات', '📰'], ['tips', 'نصائح', '💡'], ['reels', 'ريلز', '🎬']] : [['lessons', 'الدروس', '🎧'], ['feed', 'المقالات', '📰'], ['tips', 'نصائح', '💡'], ['reels', 'ريلز', '🎬']];
+    const base = c.lessons ? [['lessons', 'الدروس', '🎧'], ['quizzes', 'الكويزات', '✅'], ['homework', 'الواجبات', '📝'], ['feed', 'المقالات', '📰'], ['tips', 'نصائح', '💡'], ['reels', 'ريلز', '🎬']] : [['feed', 'المقالات', '📰'], ['tips', 'نصائح', '💡'], ['reels', 'ريلز', '🎬']];
+    const mid = Math.ceil(base.length / 2), TL = base.slice(0, mid), TR = base.slice(mid);
+    const tabA = t => `<a href="#/${t[0]}" class="${t[0] === tab ? 'on' : ''}"><i>${t[2]}</i>${t[1]}</a>`;
+    const homeA = `<a href="#/home" class="hm${tab === 'home' ? ' on' : ''}"><i>🏠</i>الرئيسية</a>`;
+    const padA = '<span class="tsp"></span>'.repeat(Math.abs(TL.length - TR.length));
+    const tabsHtml = TL.map(tabA).join('') + homeA + TR.map(tabA).join('') + padA;
     $app.innerHTML = `<header class="top">${back ? `<a class="back" href="${back}" aria-label="رجوع">‹</a>` : logoMark}<div class="ttl"><b>${esc(title)}</b><span>${esc(c.name)}</span></div>
       <button class="ghost" id="more" aria-label="القائمة">⋮</button></header>
       <main class="page">${installBar(tab)}${body}</main>
-      <nav class="tabs">${tabs.map(t => `<a href="#/${t[0]}" class="${t[0] === tab ? 'on' : ''}"><i>${t[2]}</i>${t[1]}</a>`).join('')}</nav>
-      <div id="menu" class="menu" hidden>${deferredInstall ? '<button class="btn small" id="inst">تثبيت التطبيق</button>' : ''}<a class="btn small alt" href="${LINKS.telegram}" target="_blank" rel="noopener">قناة التليجرام</a><button class="btn small alt" id="out">تسجيل الخروج</button></div>`;
+      <nav class="tabs">${tabsHtml}</nav>
+      <div id="menu" class="menu" hidden>${deferredInstall ? '<button class="btn small" id="inst">تثبيت التطبيق</button>' : ''}<a class="btn small alt" href="${LINKS.telegram}" target="_blank" rel="noopener">قناة التليجرام</a>${ADM && ADM.currentUser ? '<span class="muted small pad">مسجل كمشرف ✓</span>' : '<button class="btn small alt" data-admlogin="1">دخول المشرف</button>'}<button class="btn small alt" id="out">تسجيل الخروج</button></div>`;
     document.getElementById('more').onclick = () => { const m = document.getElementById('menu'); m.hidden = !m.hidden; };
     document.getElementById('out').onclick = () => { store.del(K.course); location.hash = ''; render(); };
     const i = document.getElementById('inst'); if (i) i.onclick = async () => { deferredInstall.prompt(); deferredInstall = null; render(); };
@@ -47,7 +52,7 @@
 
   const standalone = () => (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone;
   function installBar(tab) {
-    if (tab !== 'lessons' || standalone()) return '';
+    if ((tab !== 'lessons' && tab !== 'home') || standalone()) return '';
     const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
     const st = 'style="background:#f4b400;color:#14213d;border-radius:14px;padding:10px 14px;margin:0 0 12px;font-weight:700;display:flex;gap:10px;align-items:center;justify-content:space-between"';
     if (deferredInstall) return `<div ${st}><span>📲 ثبّت التطبيق على موبايلك</span><button class="btn small" id="inst2" style="background:#14213d;color:#fff">ثبّت التطبيق</button></div>`;
@@ -84,7 +89,10 @@
     const b = box.parentNode.querySelector('.cmbtn'); if (b) b.textContent = '💬 تعليقات' + (d.length ? ' (' + d.length + ')' : '');
   }
   document.addEventListener('click', async e => {
-    const t = e.target, lb = t.closest && t.closest('[data-like]'), cb = t.closest && t.closest('[data-cm]'), sd = t.closest && t.closest('[data-send]'), dl = t.closest && t.closest('[data-del]'), ad = t.closest && t.closest('[data-admin]'), rp = t.closest && t.closest('[data-rep]'), rs = t.closest && t.closest('[data-rsend]'), cl = t.closest && t.closest('[data-clike]');
+    const t = e.target, lb = t.closest && t.closest('[data-like]'), cb = t.closest && t.closest('[data-cm]'), sd = t.closest && t.closest('[data-send]'), dl = t.closest && t.closest('[data-del]'), ad = t.closest && t.closest('[data-admin]'), rp = t.closest && t.closest('[data-rep]'), rs = t.closest && t.closest('[data-rsend]'), cl = t.closest && t.closest('[data-clike]'), pd = t.closest && t.closest('[data-pdel]'), op = t.closest && t.closest('[data-open]'), al = t.closest && t.closest('[data-admlogin]');
+    if (op) { openMedia(op.dataset.open, op.dataset.kind, +op.dataset.n || 0); return; }
+    if (pd) { if (!confirm('تمسح البوست ده؟')) return; try { const tok = await ADM.currentUser.getIdToken(); const r = await fetch(FB + '/posts/' + pd.dataset.pdel, { method: 'DELETE', headers: { Authorization: 'Bearer ' + tok } }); if (!r.ok) throw 0; paintPosts(); } catch (x) { alert('ماتمسحش'); } return; }
+    if (al) { try { await adminInit(true); render(); } catch (x) { alert('تسجيل المشرف ماكملش'); } return; }
     if (lb) { const k = lb.dataset.like, on = !liked(k); store.set('ec.like.' + k, on ? '1' : '0'); lb.classList.toggle('on', on); lb.setAttribute('aria-pressed', on);
       LC = LC || {}; LC[k] = Math.max(0, (LC[k] || 0) + (on ? 1 : -1)); lb.innerHTML = (on ? '❤️' : '🤍') + ' <span>' + (on ? 'عجبني' : 'أعجبني') + '</span> <b class="lc">' + (LC[k] > 0 ? LC[k] : '') + '</b>';
       fetch('https://firestore.googleapis.com/v1/projects/english-corner-comments/databases/(default)/documents:commit', { method: 'POST', body: JSON.stringify({ writes: [{ transform: { document: FBP + '/likes/' + k, fieldTransforms: [{ fieldPath: 'n', increment: { integerValue: on ? 1 : -1 } }] } }] }) }).then(r => { if (!r.ok) throw 0; }).catch(() => {}); return; }
@@ -201,12 +209,186 @@
     shell('reels', 'ريلز وفيديوهات قصيرة', `<p class="muted pad">فيديوهات قصيرة بتشرح قاعدة في دقيقة.</p>` + REELS.map(v => `<div class="card"><h3>🎬 ${esc(v[0])}</h3><div class="vid shortv"><video controls playsinline preload="metadata" src="${v[1]}" title="${esc(v[0])}"></video></div>${likeBtn('reel:' + v[1])}</div>`).join(''));
   }
 
+
+  // ================= timeline (home) =================
+  let CFG = null, PEND = null;
+  const fmtDate = ts => { try { const d = new Date(ts); return d.toLocaleDateString('ar-EG', { day: 'numeric', month: 'short' }) + ' · ' + d.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } };
+  const linkify = s => esc(s).replace(/(https?:\/\/[^\s<]+)/g, u => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`).replace(/\n/g, '<br>');
+  const unb64 = s => { const bin = atob(s), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; };
+  const b64 = buf => { const u = new Uint8Array(buf); let s = ''; const CH = 0x8000; for (let i = 0; i < u.length; i += CH) s += String.fromCharCode.apply(null, u.subarray(i, i + CH)); return btoa(s); };
+  const canPost = () => !!(ADM && ADM.currentUser) || !!(CFG && CFG.studentsCanPost);
+  async function loadCfg(force) {
+    if (CFG && !force) return CFG;
+    try { const r = await fetch(FB + '/config/app?r=' + Date.now()); if (r.ok) { const d = await r.json(); CFG = { studentsCanPost: !!(d.fields && d.fields.studentsCanPost && d.fields.studentsCanPost.booleanValue) }; } } catch (e) {}
+    CFG = CFG || { studentsCanPost: false }; return CFG;
+  }
+  async function setFlag(v) {
+    const tok = await ADM.currentUser.getIdToken();
+    const r = await fetch(FB + '/config/app?updateMask.fieldPaths=studentsCanPost', { method: 'PATCH', headers: { Authorization: 'Bearer ' + tok }, body: JSON.stringify({ fields: { studentsCanPost: { booleanValue: v } } }) });
+    if (!r.ok) throw new Error('flag ' + r.status);
+    CFG = { studentsCanPost: v };
+  }
+  function adminPanel() {
+    return `<div class="card apnl"><div class="phead"><b>لوحة المشرف</b><time>${CFG && CFG.studentsCanPost ? 'الطلبة بينشروا' : 'النشر للطلبة مقفول'}</time></div>
+      <div class="prow"><button type="button" class="pbtn${CFG && CFG.studentsCanPost ? '' : ' pub'}" id="flagbtn">${CFG && CFG.studentsCanPost ? 'اقفل نشر الطلبة' : 'افتح نشر الطلبة'}</button></div>
+      <p class="muted small" style="margin:8px 0 0">إنت بتقدر تنشر دايمًا. اقفل النشر لو حبيت توقف الطلبة، وافتحه وقت ما تحب.</p></div>`;
+  }
+  function wireAdmin() {
+    const b = document.getElementById('flagbtn'); if (!b) return;
+    b.onclick = async () => {
+      b.disabled = true; const was = !!(CFG && CFG.studentsCanPost); b.textContent = 'بلح…';
+      try { await setFlag(!was); render(); } catch (e) { b.disabled = false; alert('الزرار مامشيش، جرّب تاني'); }
+    };
+  }
+  function composer() {
+    const adm = !!(ADM && ADM.currentUser);
+    return `<div class="card comp" id="comp">${adm ? '' : `<input id="pname" class="pname" maxlength="40" placeholder="اسمك" value="${esc(store.get('ec.name') || '')}">`}<textarea id="ptext" rows="3" maxlength="2000" placeholder="${adm ? 'اكتب حاجة لطلابك…' : 'اكتب حاجة…'}"></textarea>
+      <div class="prow"><button type="button" class="pbtn" id="pimg">📷 صورة</button><button type="button" class="pbtn" id="pvid">🎬 فيديو</button><button type="button" class="pbtn" id="plink">🔗 لينك</button><button type="button" class="pbtn pub" id="ppub">نشر</button></div>
+      <div id="plinkbox" hidden><input id="purl" dir="ltr" inputmode="url" placeholder="https://…"><input id="ptitle" maxlength="90" placeholder="عنوان اللينك (اختياري)"></div>
+      <div id="pprev"></div><div id="pstat" class="muted small"></div>
+      <input type="file" id="fimg" accept="image/*" hidden><input type="file" id="fvid" accept="video/*" hidden></div>`;
+  }
+  function paintPend() {
+    const box = document.getElementById('pprev'); if (!box) return;
+    box.innerHTML = PEND ? `<div class="prev"><img src="${PEND.thumb}" alt=""><button type="button" id="pclear" aria-label="شيل">✕</button></div>` : '';
+    const c = document.getElementById('pclear'); if (c) c.onclick = () => { PEND = null; paintPend(); const s = document.getElementById('pstat'); if (s) s.textContent = ''; };
+  }
+  async function prepImage(file) {
+    const bmp = await createImageBitmap(file);
+    const mk = (max, q) => { const sc = Math.min(1, max / Math.max(bmp.width, bmp.height)); const c = document.createElement('canvas'); c.width = Math.round(bmp.width * sc); c.height = Math.round(bmp.height * sc); c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', q); };
+    const full = mk(1280, 0.72);
+    return { thumb: mk(520, 0.6), full, w: bmp.width, h: bmp.height, kb: Math.round(full.length / 1365) };
+  }
+  async function prepVideo(file) {
+    const url = URL.createObjectURL(file);
+    const v = document.createElement('video'); v.src = url; v.muted = true; v.playsInline = true; v.preload = 'auto';
+    await new Promise((res, rej) => { v.onloadeddata = res; v.onerror = rej; setTimeout(res, 6000); });
+    try { v.currentTime = Math.min(0.15, (v.duration || 1) / 3); } catch (e) {}
+    await new Promise(res => { v.onseeked = res; setTimeout(res, 1500); });
+    const sc = Math.min(1, 520 / Math.max(v.videoWidth || 720, v.videoHeight || 720));
+    const c = document.createElement('canvas'); c.width = Math.max(1, Math.round((v.videoWidth || 720) * sc)); c.height = Math.max(1, Math.round((v.videoHeight || 720) * sc));
+    try { c.getContext('2d').drawImage(v, 0, 0, c.width, c.height); } catch (e) {}
+    const thumb = c.toDataURL('image/jpeg', 0.6);
+    try { URL.revokeObjectURL(url); } catch (e) {}
+    return { thumb, dur: Math.round(v.duration || 0), mb: Math.round(file.size / 1048576) };
+  }
+  async function uploadChunks(id, file, tok) {
+    const CHUNK = 600 * 1024; let i = 0;
+    for (let off = 0; off < file.size; off += CHUNK, i++) {
+      const buf = await file.slice(off, off + CHUNK).arrayBuffer();
+      const r = await fetch(FB + '/posts/' + id + '/media/c' + i + '?updateMask.fieldPaths=data', { method: 'PATCH', headers: tok ? { Authorization: 'Bearer ' + tok } : {}, body: JSON.stringify({ fields: { data: { stringValue: b64(buf) } } }) });
+      if (!r.ok) throw new Error('chunk ' + r.status);
+    }
+    return i;
+  }
+  async function publish() {
+    const st = m => { const s = document.getElementById('pstat'); if (s) s.textContent = m; };
+    const btn = document.getElementById('ppub'); if (btn) btn.disabled = true;
+    const fail = m => { st(m); if (btn) btn.disabled = false; };
+    try {
+      const adm = ADM && ADM.currentUser;
+      const nmEl = document.getElementById('pname');
+      const nm = adm ? 'Mr. Ali Hamdan' : ((nmEl && nmEl.value) || '').trim();
+      if (!adm && !nm) return fail('اكتب اسمك الأول');
+      const tok = adm ? await adm.getIdToken() : '';
+      const H = tok ? { Authorization: 'Bearer ' + tok } : {};
+      if (!adm) store.set('ec.name', nm);
+      const text = (document.getElementById('ptext').value || '').trim();
+      const lb = document.getElementById('plinkbox');
+      const url = lb && !lb.hidden ? (document.getElementById('purl').value || '').trim() : '';
+      if (url && !/^https?:\/\/\S+$/i.test(url)) return fail('اللينك لازم يبدأ بـ http');
+      let type = 'text', extra = {};
+      if (PEND && PEND.type === 'image') { type = 'image'; extra = { thumb: { stringValue: PEND.thumb }, w: { integerValue: PEND.w }, h: { integerValue: PEND.h } }; }
+      else if (PEND && PEND.type === 'video') { type = 'video'; extra = { thumb: { stringValue: PEND.thumb }, chunks: { integerValue: 0 }, dur: { integerValue: PEND.dur || 0 } }; }
+      else if (url) { const ttl = (document.getElementById('ptitle').value || '').trim(); type = 'link'; extra = { link: { mapValue: { fields: { url: { stringValue: url }, title: { stringValue: ttl } } } } }; }
+      if (!text && type === 'text') return fail('اكتب حاجة الأول');
+      st('بنشر…');
+      const fields = Object.assign({ type: { stringValue: type }, text: { stringValue: text }, author: { stringValue: nm }, ts: { timestampValue: new Date().toISOString() } }, extra);
+      const r = await fetch(FB + '/posts', { method: 'POST', headers: H, body: JSON.stringify({ fields }) });
+      if (!r.ok) throw new Error('post ' + r.status);
+      const id = (await r.json()).name.split('/').pop();
+      if (type === 'image') {
+        const w = await fetch(FB + '/posts/' + id + '/media/full?updateMask.fieldPaths=data', { method: 'PATCH', headers: H, body: JSON.stringify({ fields: { data: { stringValue: PEND.full } } }) });
+        if (!w.ok) throw new Error('media ' + w.status);
+      }
+      if (type === 'video') {
+        const n = await uploadChunks(id, PEND.file, tok);
+        const u = await fetch(FB + '/posts/' + id + '?updateMask.fieldPaths=chunks', { method: 'PATCH', headers: H, body: JSON.stringify({ fields: { chunks: { integerValue: n } } }) });
+        if (!u.ok) throw new Error('chunks ' + u.status);
+      }
+      PEND = null; st(''); render();
+    } catch (e) { fail('النشر مامشيش، جرّب تاني'); }
+  }
+  function wireComp() {
+    const t = document.getElementById('ptext'); if (!t) return;
+    const st = m => { const s = document.getElementById('pstat'); if (s) s.textContent = m; };
+    const fi = document.getElementById('fimg'), fv = document.getElementById('fvid');
+    document.getElementById('pimg').onclick = () => fi.click();
+    document.getElementById('pvid').onclick = () => fv.click();
+    document.getElementById('plink').onclick = () => { const b = document.getElementById('plinkbox'); b.hidden = !b.hidden; };
+    fi.onchange = async () => { const f = fi.files[0]; if (!f) return; st('بجهّز الصورة…'); try { PEND = Object.assign({ type: 'image' }, await prepImage(f)); st('الصورة جاهزة ✓'); paintPend(); } catch (e) { st('الصورة مش راضية تتحمّل'); } fi.value = ''; };
+    fv.onchange = async () => { const f = fv.files[0]; if (!f) return; if (f.size > 14 * 1048576) { st('الفيديو كبير، خليه أقل من ١٤ ميجا'); fv.value = ''; return; } st('بجهّز الفيديو…'); try { PEND = Object.assign({ type: 'video', file: f }, await prepVideo(f)); st('الفيديو جاهز ✓ (' + Math.round(f.size / 1048576) + ' ميجا)'); paintPend(); } catch (e) { st('الفيديو مش راضي يتحمّل'); } fv.value = ''; };
+    document.getElementById('ppub').onclick = publish;
+    paintPend();
+  }
+  function postCard(x) {
+    const f = x.fields || {}, id = x.name.split('/').pop();
+    const type = (f.type && f.type.stringValue) || 'text';
+    const text = (f.text && f.text.stringValue) || '';
+    const author = (f.author && f.author.stringValue) || 'Mr. Ali Hamdan';
+    const ts = f.ts && f.ts.timestampValue;
+    const thumb = (f.thumb && f.thumb.stringValue) || '';
+    const chunks = f.chunks ? +(f.chunks.integerValue || 0) : 0;
+    const lk = f.link && f.link.mapValue ? f.link.mapValue.fields : null;
+    const adm = !!(ADM && ADM.currentUser);
+    let media = '';
+    if (type === 'image' && thumb) media = `<button type="button" class="pmedia" data-open="${id}" data-kind="image"><img loading="lazy" src="${thumb}" alt=""></button>`;
+    else if (type === 'video') media = `<button type="button" class="pmedia" data-open="${id}" data-kind="video" data-n="${chunks}">${thumb ? `<img loading="lazy" src="${thumb}" alt="">` : ''}<span class="play">▶</span></button>`;
+    else if (type === 'link' && lk && lk.url) media = `<a class="plink" href="${esc(lk.url.stringValue)}" target="_blank" rel="noopener"><b>🔗 ${esc((lk.title && lk.title.stringValue) || 'افتح اللينك')}</b><small>${esc(lk.url.stringValue)}</small></a>`;
+    return `<article class="card pcard">${adm ? `<button type="button" class="pdel" data-pdel="${id}" aria-label="حذف البوست">✕</button>` : ''}<div class="phead"><b>${esc(author)}</b><time>${fmtDate(ts)}</time></div>${text ? `<p class="ptext">${linkify(text)}</p>` : ''}${media}${likeBtn('post_' + id)}</article>`;
+  }
+  async function paintPosts() {
+    const box = document.getElementById('plist'); if (!box) return;
+    let d;
+    try { d = await fq({ from: [{ collectionId: 'posts' }], orderBy: [{ field: { fieldPath: 'ts' }, direction: 'DESCENDING' }], limit: 30 }); }
+    catch (e) { box.innerHTML = '<div class="card"><p class="muted">مش قادر أحمّل التايم لاين دلوقتي. جرّب تاني بعد شوية.</p></div>'; return; }
+    const again = document.getElementById('plist'); if (!again) return;
+    again.innerHTML = d.length ? d.map(postCard).join('') : `<div class="card empty"><h2>لسه مفيش حاجة هنا</h2><p class="muted">${canPost() ? 'اكتب أول بوست من فوق 🌻' : 'أول ما مستر علي ينزل حاجة هتلاقيها هنا 🌻'}</p></div>`;
+  }
+  async function openMedia(id, kind, n) {
+    const ov = document.createElement('div'); ov.className = 'ovl';
+    ov.innerHTML = '<div class="ovin"><button type="button" class="ovx" aria-label="قفل">✕</button><p class="muted">بحمّل…</p></div>';
+    document.body.appendChild(ov);
+    ov.onclick = e => { if (e.target === ov || (e.target.classList && e.target.classList.contains('ovx'))) ov.remove(); };
+    const inBox = ov.querySelector('.ovin');
+    try {
+      if (kind === 'image') {
+        const r = await fetch(FB + '/posts/' + id + '/media/full'); if (!r.ok) throw 0;
+        const d = await r.json();
+        inBox.innerHTML = `<button type="button" class="ovx" aria-label="قفل">✕</button><img class="ovimg" src="${d.fields.data.stringValue}" alt="">`;
+      } else {
+        const parts = [];
+        for (let i = 0; i < (n || 1); i++) { const r = await fetch(FB + '/posts/' + id + '/media/c' + i); if (!r.ok) throw 0; const d = await r.json(); parts.push(unb64(d.fields.data.stringValue)); }
+        const url = URL.createObjectURL(new Blob(parts, { type: 'video/mp4' }));
+        inBox.innerHTML = `<button type="button" class="ovx" aria-label="قفل">✕</button><video class="ovvid" controls playsinline autoplay src="${url}"></video>`;
+      }
+    } catch (e) { inBox.innerHTML = '<button type="button" class="ovx" aria-label="قفل">✕</button><p class="muted">الميديا مش راضية تتحمّل.</p>'; }
+  }
+  async function homeView() {
+    await loadCfg(true);
+    const adm = !!(ADM && ADM.currentUser);
+    const top = (adm ? adminPanel() : '') + (canPost() ? composer() : (CFG && !CFG.studentsCanPost ? '<div class="card"><p class="muted small" style="margin:0">النشر مقفول دلوقتي. تقدر تقرا وتعمل لايك وتعلّق عادي 🌻</p></div>' : ''));
+    shell('home', 'الرئيسية', `<div id="pwrap">${top}</div><div id="plist"><div class="card"><p class="muted">بحمّل…</p></div></div>`);
+    wireComp(); wireAdmin(); paintPosts();
+  }
+
   function render() {
     if (!course()) return loginView();
-    const [, r, id] = (location.hash || '#/lessons').split('/');
-    ({ lessons: lessonsView, lesson: () => lessonView(id), quizzes: () => course().lessons ? quizzesView() : lessonsView(), homework: () => course().lessons ? homeworkView() : lessonsView(), hw: () => course().lessons ? hwView(id) : lessonsView(), qz: () => course().lessons ? qzView(id) : lessonsView(), feed: feedView, tips: tipsView, reels: reelsView, pdf: () => course().lessons ? pdfView(id) : lessonsView() }[r] || lessonsView)();
+    const [, r, id] = (location.hash || '#/home').split('/');
+    ({ home: homeView, lessons: lessonsView, lesson: () => lessonView(id), quizzes: () => course().lessons ? quizzesView() : lessonsView(), homework: () => course().lessons ? homeworkView() : lessonsView(), hw: () => course().lessons ? hwView(id) : lessonsView(), qz: () => course().lessons ? qzView(id) : lessonsView(), feed: feedView, tips: tipsView, reels: reelsView, pdf: () => course().lessons ? pdfView(id) : lessonsView() }[r] || homeView)();
   }
   window.addEventListener('hashchange', render);
+  if (store.get('ec.admin') === '1') adminInit(false).catch(() => {});
   render();
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
