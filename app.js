@@ -489,7 +489,7 @@
   const seenKey = () => 'ec.cseen.' + CID();
   let CHAT = { tid: null, timer: null, bg: null };
   function chatThreads() { return fq({ from: [{ collectionId: 'chats' }], orderBy: [{ field: { fieldPath: 'lastTs' }, direction: 'DESCENDING' }], limit: 50 }).then(d => d.map(x => ({ id: x.name.split('/').pop(), f: x.fields || {} }))); }
-  function chatMsgs(tid) { return fq({ from: [{ collectionId: 'msgs' }], parent: FBP + '/chats/' + tid, orderBy: [{ field: { fieldPath: 'ts' }, direction: 'ASCENDING' }], limit: 200 }).then(d => d.map(x => ({ f: x.fields || {} }))); }
+  function chatMsgs(tid) { return fetch(FB + '/chats/' + tid + ':runQuery', { method: 'POST', body: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'msgs' }], orderBy: [{ field: { fieldPath: 'ts' }, direction: 'ASCENDING' }], limit: 200 } }) }).then(r => r.ok ? r.json() : Promise.reject(new Error('q' + r.status))).then(a => a.filter(x => x.document).map(x => ({ f: x.document.fields || {} }))); }
   async function chatSend(tid, from, text, name) {
     const ts = new Date().toISOString(), cut = text.slice(0, 500);
     const first = { fields: { name: { stringValue: name || 'طالب' }, last: { stringValue: cut.slice(0, 120) }, lastTs: { timestampValue: ts }, unread: { integerValue: 0 }, ts: { timestampValue: ts } } };
