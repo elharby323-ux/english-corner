@@ -2,6 +2,7 @@
   const $app = document.getElementById('app');
   const K = { course: 'ec.course', hw: n => 'ec.hw.' + n };
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const sz = b => (b >= 1048576 ? (Math.round(b / 104857.6) / 10) + ' ميجابايت' : Math.max(1, Math.round(b / 1024)) + ' كيلوبايت');
   const store = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} }, del: k => { try { localStorage.removeItem(k); } catch (e) {} } };
   const logoMark = `<img class="logo" src="data:image/png;base64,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" alt="">`;
 
@@ -39,7 +40,7 @@
     const padA = '<span class="tsp"></span>'.repeat(Math.abs(TL.length - TR.length));
     const tabsHtml = TL.map(tabA).join('') + homeA + TR.map(tabA).join('') + padA;
     $app.innerHTML = `<header class="top">${back ? `<a class="back" href="${back}" aria-label="رجوع">‹</a>` : logoMark}<div class="ttl"><b>${esc(title)}</b><span>${esc(c.name)}</span></div>
-      ${ADM && ADM.currentUser ? `<button class="ghost admb" id="admb" aria-label="لوحة المشرف" title="لوحة المشرف"><i>⚙</i><span class="dot${CFG && CFG.studentsCanPost ? ' on' : ''}"></span></button>` : ''}<button class="ghost" id="more" aria-label="القائمة">⋮</button></header>
+      <a class="ghost qb" href="#/quiz" aria-label="اختبار المستوى" title="اختبار المستوى">🎯</a>${ADM && ADM.currentUser ? `<button class="ghost admb" id="admb" aria-label="لوحة المشرف" title="لوحة المشرف"><i>⚙</i><span class="dot${CFG && CFG.studentsCanPost ? ' on' : ''}"></span></button>` : ''}<button class="ghost" id="more" aria-label="القائمة">⋮</button></header>
       ${ADM && ADM.currentUser ? adminPanel() : ''}
       <main class="page">${installBar(tab)}${body}</main>
       <nav class="tabs">${tabsHtml}</nav>
@@ -70,7 +71,7 @@
   const FBP = 'projects/english-corner-comments/databases/(default)/documents', FB = 'https://firestore.googleapis.com/v1/' + FBP;
   const safe = k => String(k).replace(/[^A-Za-z0-9]/g, '_');
   const liked = k => store.get('ec.like.' + k) === '1';
-  let LC = null, ADM = null, paintT = 0, ADMPOP = false;
+  let LC = null, ADM = null, paintT = 0, ADMPOP = false, lastRoute = '';
   async function fq(q) { const r = await fetch(FB + ':runQuery', { method: 'POST', body: JSON.stringify({ structuredQuery: q }) }); if (!r.ok) throw new Error(r.status); return (await r.json()).filter(x => x.document).map(x => x.document); }
   async function loadLikes(force) { if (LC && !force) return LC; const d = await fq({ from: [{ collectionId: 'likes' }], limit: 500 }); LC = {}; d.forEach(x => { LC[x.name.split('/').pop()] = +(x.fields.n.integerValue || 0); }); return LC; }
   function paintLikes() { document.querySelectorAll('.soc').forEach(s => { const n = LC && LC[s.dataset.k]; const b = s.querySelector('.lc'); if (b) b.textContent = n > 0 ? n : ''; }); }
@@ -94,13 +95,15 @@
     const reps = {}, tops = d.filter(x => x.fields.item.stringValue === k);
     d.forEach(x => { const it = x.fields.item.stringValue; if (it.startsWith(k + '/')) (reps[it.slice(k.length + 1)] = reps[it.slice(k.length + 1)] || []).push(x); });
     const srt = (a, b) => (a.fields.ts.timestampValue > b.fields.ts.timestampValue ? 1 : -1); tops.sort(srt); Object.values(reps).forEach(a => a.sort(srt));
-    const one = (x, rep) => { const i = cid(x), lk = 'cm' + i; return `<div class="cm${rep ? ' rpl' : ''}"><b>${esc(x.fields.name.stringValue)}</b> <small>${new Date(x.fields.ts.timestampValue).toLocaleDateString('ar-EG')}</small>${adm ? `<button type="button" class="cdel" data-del="${i}">✕</button>` : ''}<p>${esc(x.fields.text.stringValue)}</p><button type="button" class="clike${liked(lk) ? ' on' : ''}" data-clike="${i}" aria-pressed="${liked(lk)}">${liked(lk) ? '❤️' : '🤍'} <b class="clc"></b></button> ${rep ? '' : `<a class="link rrep" data-rep="${i}">رد</a>`}${(reps[i] || []).map(r => one(r, true)).join('')}</div>`; };
+    const one = (x, rep) => { const i = cid(x), lk = 'cm' + i; return `<div class="cm${rep ? ' rpl' : ''}"><b>${esc(x.fields.name.stringValue)}</b> <small>${new Date(x.fields.ts.timestampValue).toLocaleDateString('ar-EG')}</small>${adm ? `<button type="button" class="kebab cmk" data-kb="1" aria-label="خيارات التعليق">⋮</button><div class="kmenu" hidden><button type="button" class="kmi" data-del="${i}">مسح</button></div>` : ''}<p>${esc(x.fields.text.stringValue)}</p><button type="button" class="clike${liked(lk) ? ' on' : ''}" data-clike="${i}" aria-pressed="${liked(lk)}">${liked(lk) ? '❤️' : '🤍'} <b class="clc"></b></button> ${rep ? '' : `<a class="link rrep" data-rep="${i}">رد</a>`}${(reps[i] || []).map(r => one(r, true)).join('')}</div>`; };
     box.querySelector('.clist').innerHTML = tops.length ? tops.map(x => one(x, false)).join('') : '<p class="muted">لسه مفيش تعليقات. كن أول واحد 🌻</p>';
     loadLikes().then(() => { box.querySelectorAll('.clike').forEach(b => { const n = LC && LC['cm' + b.dataset.clike]; const c = b.querySelector('.clc'); if (c) c.textContent = n > 0 ? n : ''; }); }).catch(() => {});
     const b = box.parentNode.querySelector('.cmbtn'); if (b) b.textContent = '💬 تعليقات' + (d.length ? ' (' + d.length + ')' : '');
   }
   document.addEventListener('click', async e => {
     const t = e.target, lb = t.closest && t.closest('[data-like]'), cb = t.closest && t.closest('[data-cm]'), sd = t.closest && t.closest('[data-send]'), dl = t.closest && t.closest('[data-del]'), ad = t.closest && t.closest('[data-admin]'), rp = t.closest && t.closest('[data-rep]'), rs = t.closest && t.closest('[data-rsend]'), cl = t.closest && t.closest('[data-clike]'), pd = t.closest && t.closest('[data-pdel]'), op = t.closest && t.closest('[data-open]'), al = t.closest && t.closest('[data-admlogin]');
+    const kb = t.closest && t.closest('[data-kb]');
+    if (kb) { const m = kb.parentNode.querySelector('.kmenu'); if (m) { document.querySelectorAll('.kmenu').forEach(x => { if (x !== m) x.hidden = true; }); m.hidden = !m.hidden; } return; }
     if (op) { openMedia(op.dataset.open, op.dataset.kind, +op.dataset.n || 0, op.dataset.name || ''); return; }
     if (pd) { if (!confirm('تمسح البوست ده؟')) return; try { const tok = await ADM.currentUser.getIdToken(); const r = await fetch(FB + '/posts/' + pd.dataset.pdel, { method: 'DELETE', headers: { Authorization: 'Bearer ' + tok } }); if (!r.ok) throw 0; paintPosts(); } catch (x) { alert('ماتمسحش'); } return; }
     if (al) { try { await adminInit(true); render(); } catch (x) { alert('تسجيل المشرف ماكملش'); } return; }
@@ -264,7 +267,7 @@
   function paintPend() {
     const box = document.getElementById('pprev'); if (!box) return;
     box.innerHTML = !PEND ? '' : (PEND.type === 'file'
-      ? `<div class="prev fileprev"><span>📎 ${esc(PEND.name)}</span><small>${Math.max(1, Math.round(PEND.size / 1024))} كيلو</small><button type="button" id="pclear" aria-label="شيل">✕</button></div>`
+      ? `<div class="prev fileprev"><span>📎 ${esc(PEND.name)}</span><small>${sz(PEND.size)}</small><button type="button" id="pclear" aria-label="شيل">✕</button></div>`
       : `<div class="prev"><img src="${PEND.thumb}" alt=""><button type="button" id="pclear" aria-label="شيل">✕</button></div>`);
     const c = document.getElementById('pclear'); if (c) c.onclick = () => { PEND = null; paintPend(); const s = document.getElementById('pstat'); if (s) s.textContent = ''; };
   }
@@ -357,7 +360,7 @@
     }; });
     fi.onchange = async () => { const f = fi.files[0]; if (!f) return; st('بجهّز الصورة…'); try { PEND = Object.assign({ type: 'image' }, await prepImage(f)); st('الصورة جاهزة ✓'); paintPend(); } catch (e) { st('الصورة مش راضية تتحمّل'); } fi.value = ''; };
     fv.onchange = async () => { const f = fv.files[0]; if (!f) return; if (f.size > 14 * 1048576) { st('الفيديو كبير، خليه أقل من ١٤ ميجا'); fv.value = ''; return; } st('بجهّز الفيديو…'); try { PEND = Object.assign({ type: 'video', file: f }, await prepVideo(f)); st('الفيديو جاهز ✓ (' + Math.round(f.size / 1048576) + ' ميجا)'); paintPend(); } catch (e) { st('الفيديو مش راضي يتحمّل'); } fv.value = ''; };
-    ff.onchange = async () => { const f = ff.files[0]; if (!f) return; if (f.size > 14 * 1048576) { st('الملف كبير، خليه أقل من ١٤ ميجا'); ff.value = ''; return; } PEND = { type: 'file', file: f, name: f.name || 'ملف', size: f.size }; linkbox.hidden = true; st('الملف جاهز ✓ (' + Math.max(1, Math.round(f.size / 1024)) + ' كيلو)'); paintPend(); ff.value = ''; };
+    ff.onchange = async () => { const f = ff.files[0]; if (!f) return; if (f.size > 14 * 1048576) { st('الملف كبير، خليه أقل من ١٤ ميجا'); ff.value = ''; return; } PEND = { type: 'file', file: f, name: f.name || 'ملف', size: f.size }; linkbox.hidden = true; st('الملف جاهز ✓ (' + sz(f.size) + ')'); paintPend(); ff.value = ''; };
     document.getElementById('ppub').onclick = publish;
     paintPend();
   }
@@ -374,9 +377,9 @@
     let media = '';
     if (type === 'image' && thumb) media = `<button type="button" class="pmedia" data-open="${id}" data-kind="image"><img loading="lazy" src="${thumb}" alt=""></button>`;
     else if (type === 'video') media = `<button type="button" class="pmedia" data-open="${id}" data-kind="video" data-n="${chunks}">${thumb ? `<img loading="lazy" src="${thumb}" alt="">` : ''}<span class="play">▶</span></button>`;
-    else if (type === 'file') media = `<button type="button" class="pfile" data-open="${id}" data-kind="file" data-n="${chunks}" data-name="${esc((f.fname && f.fname.stringValue) || 'file')}"><b>📎 ${esc((f.fname && f.fname.stringValue) || 'ملف')}</b><small>${f.fsize ? Math.max(1, Math.round(+(f.fsize.integerValue || 0) / 1024)) + ' كيلو · تحميل' : 'تحميل'}</small></button>`;
+    else if (type === 'file') media = `<button type="button" class="pfile" data-open="${id}" data-kind="file" data-n="${chunks}" data-name="${esc((f.fname && f.fname.stringValue) || 'file')}"><b>📎 ${esc((f.fname && f.fname.stringValue) || 'ملف')}</b><small>${f.fsize ? sz(+(f.fsize.integerValue || 0)) + ' · تحميل' : 'تحميل'}</small></button>`;
     else if (type === 'link' && lk && lk.url) media = `<a class="plink" href="${esc(lk.url.stringValue)}" target="_blank" rel="noopener"><b>🔗 ${esc((lk.title && lk.title.stringValue) || 'افتح اللينك')}</b><small>${esc(lk.url.stringValue)}</small></a>`;
-    return `<article class="card pcard">${adm ? `<button type="button" class="pdel" data-pdel="${id}" aria-label="حذف البوست">✕</button>` : ''}<div class="phead"><b>${esc(author)}</b><time>${fmtDate(ts)}</time></div>${text ? `<p class="ptext">${linkify(text)}</p>` : ''}${media}${likeBtn('post_' + id)}</article>`;
+    return `<article class="card pcard">${adm ? `<button type="button" class="kebab" data-kb="1" aria-label="خيارات البوست">⋮</button><div class="kmenu" hidden><button type="button" class="kmi" data-pdel="${id}">مسح</button></div>` : ''}<div class="phead"><b>${esc(author)}</b><time>${fmtDate(ts)}</time></div>${text ? `<p class="ptext">${linkify(text)}</p>` : ''}${media}${likeBtn('post_' + id)}</article>`;
   }
   async function paintPosts() {
     const box = document.getElementById('plist'); if (!box) return;
@@ -415,16 +418,190 @@
     await loadCfg(true);
     const adm = !!(ADM && ADM.currentUser);
     const top = canPost() ? composer() : (CFG && !CFG.studentsCanPost ? '<div class="card"><p class="muted small" style="margin:0">النشر مقفول دلوقتي. تقدر تقرا وتعمل لايك وتعلّق عادي 🌻</p></div>' : '');
-    shell('home', 'الرئيسية', `<div id="pwrap">${top}</div><div id="plist"><div class="card"><p class="muted">بحمّل…</p></div></div>`);
-    wireComp(); paintPosts();
+    shell('home', 'الرئيسية', `<div id="pwrap">${top}</div><div id="plist"><div class="card"><p class="muted">بحمّل…</p></div></div><button type="button" class="fab" id="fab" aria-label="المحادثات"><span>💬</span><b class="badge" id="fabb" hidden></b></button>`);
+    wireComp(); paintPosts(); wireChat();
   }
 
   function render() {
     if (!course()) return loginView();
     const [, r, id] = (location.hash || '#/home').split('/');
-    ({ home: homeView, lessons: lessonsView, lesson: () => lessonView(id), quizzes: () => course().lessons ? quizzesView() : lessonsView(), homework: () => course().lessons ? homeworkView() : lessonsView(), hw: () => course().lessons ? hwView(id) : lessonsView(), qz: () => course().lessons ? qzView(id) : lessonsView(), feed: feedView, tips: tipsView, reels: reelsView, pdf: () => course().lessons ? pdfView(id) : lessonsView() }[r] || homeView)();
+    if (r === 'quiz' && lastRoute !== 'quiz') quizStart();
+    lastRoute = r;
+    ({ home: homeView, quiz: quizView, lessons: lessonsView, lesson: () => lessonView(id), quizzes: () => course().lessons ? quizzesView() : lessonsView(), homework: () => course().lessons ? homeworkView() : lessonsView(), hw: () => course().lessons ? hwView(id) : lessonsView(), qz: () => course().lessons ? qzView(id) : lessonsView(), feed: feedView, tips: tipsView, reels: reelsView, pdf: () => course().lessons ? pdfView(id) : lessonsView() }[r] || homeView)();
   }
+
+  /* ---------- placement quiz ---------- */
+  const QZ = [
+    { q: 'I ___ a teacher.', o: ['am', 'is', 'are', 'be'], a: 0 },
+    { q: 'She ___ to school every day.', o: ['go', 'goes', 'going', 'gone'], a: 1 },
+    { q: '___ you like coffee?', o: ['Do', 'Does', 'Is', 'Are'], a: 0 },
+    { q: 'There ___ two books on the table.', o: ['is', 'are', 'be', 'am'], a: 1 },
+    { q: 'This is ___ apple.', o: ['a', 'an', 'the', 'no article'], a: 1 },
+    { q: 'He ___ TV now.', o: ['watch', 'watches', 'is watching', 'watched'], a: 2 },
+    { q: 'Yesterday I ___ to the market.', o: ['go', 'goes', 'went', 'gone'], a: 2 },
+    { q: 'I have ___ in Cairo for five years.', o: ['live', 'lived', 'living', 'lives'], a: 1 },
+    { q: 'She is ___ than her sister.', o: ['tall', 'taller', 'tallest', 'more tall'], a: 1 },
+    { q: 'This is ___ book I told you about.', o: ['a', 'an', 'the', 'no article'], a: 2 },
+    { q: 'If it ___ tomorrow, we will stay at home.', o: ['rain', 'rains', 'will rain', 'rained'], a: 1 },
+    { q: 'He has ___ finished his homework.', o: ['yet', 'already', 'still', 'ever'], a: 1 },
+    { q: 'I look forward to ___ you.', o: ['see', 'seeing', 'saw', 'seen'], a: 1 },
+    { q: 'The film ___ by millions of people.', o: ['watched', 'was watched', 'is watching', 'watches'], a: 1 },
+    { q: 'She said she ___ tired.', o: ['is', 'was', 'were', 'be'], a: 1 },
+    { q: '___ hard, and you will succeed.', o: ['Work', 'Working', 'Worked', 'To work'], a: 0 },
+    { q: "Choose the word closest in meaning to 'happy'.", o: ['sad', 'glad', 'angry', 'tired'], a: 1 },
+    { q: "Choose the opposite of 'expensive'.", o: ['cheap', 'rich', 'costly', 'valuable'], a: 0 },
+    { q: 'I need to ___ a decision.', o: ['do', 'make', 'take', 'give'], a: 1 },
+    { q: 'He is good ___ maths.', o: ['in', 'at', 'on', 'for'], a: 1 },
+    { q: 'We arrived ___ the airport at six.', o: ['to', 'at', 'in', 'on'], a: 1 },
+    { q: 'Choose the correct question.', o: ['Where you are from?', 'Where are you from?', 'From where you are?', 'Where from you are?'], a: 1 },
+    { q: 'Sara gets up at six. She has breakfast, then walks to school with her brother. School starts at eight. How does Sara go to school?', o: ['by bus', 'on foot', 'by car', 'by train'], a: 1 },
+    { q: 'Ahmed works in a small shop. He opens it at nine and closes at seven. On Fridays he stays at home. When is the shop closed?', o: ['Friday', 'at nine', 'at seven', 'Sunday'], a: 0 },
+    { q: 'By the time we arrived, the film ___.', o: ['started', 'had started', 'has started', 'starts'], a: 1 }
+  ];
+  let QI = 0, QS = 0;
+  function quizStart() { QI = 0; QS = 0; }
+  function quizView() {
+    if (QI >= QZ.length) return quizResult();
+    const it = QZ[QI];
+    shell('quiz', 'اختبار المستوى', `<div class="card qz"><div class="qzbar"><span>سؤال ${QI + 1} من ${QZ.length}</span><span class="muted small">${'▮'.repeat(QI + 1)}${'▯'.repeat(QZ.length - QI - 1)}</span></div>
+      <p class="qq">${esc(it.q)}</p>
+      <div class="opts">${it.o.map((o, i) => `<button type="button" class="opt" data-qz="${i}">${esc(o)}</button>`).join('')}</div>
+      <p class="muted small" style="margin:10px 0 0">اختار إجابة واحدة. النتيجة تظهر في الآخر.</p></div>`, '#/home');
+    document.querySelectorAll('[data-qz]').forEach(b => b.onclick = () => { if (+b.dataset.qz === it.a) QS++; QI++; render(); });
+  }
+  function quizResult() {
+    const n = QS, pct = Math.round(n / QZ.length * 100);
+    let lvl, line;
+    if (n <= 8) { lvl = 'تأسيس'; line = 'ابدأ من أول الكورس: الضمائر، فعل to be، والزمن الحاضر البسيط.'; }
+    else if (n <= 14) { lvl = 'مبتدئ'; line = 'إنت عارف الأساسيات. ركّز على الأزمنة والمفردات اليومية.'; }
+    else if (n <= 20) { lvl = 'متوسط'; line = 'مستوى كويس. شغّل على الأزمنة المركبة وحروف الجر والتعبيرات الشائعة.'; }
+    else { lvl = 'متوسط متقدم'; line = 'مستوى قوي. ركّز على القواعد الدقيقة والقراءة والمحادثة.'; }
+    shell('quiz', 'نتيجة الاختبار', `<div class="card result"><b>${n} / ${QZ.length}</b>
+      <p class="muted">${pct}% صح</p>
+      <h2>مستواك: ${lvl}</h2>
+      <p>${line}</p>
+      <div class="prow" style="justify-content:center"><a class="btn" href="#/lessons">ابدأ من الدروس</a><button type="button" class="btn small alt" id="qagain">أعد الاختبار</button></div></div>`, '#/home');
+    const a = document.getElementById('qagain'); if (a) a.onclick = () => { quizStart(); render(); };
+  }
+
+  /* ---------- one-to-one chat ---------- */
+  const CID = () => { let v = store.get('ec.cid'); if (!v) { v = 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); store.set('ec.cid', v); } return v; };
+  const seenKey = () => 'ec.cseen.' + CID();
+  let CHAT = { tid: null, timer: null, bg: null };
+  function chatThreads() { return fq({ from: [{ collectionId: 'chats' }], orderBy: [{ field: { fieldPath: 'lastTs' }, direction: 'DESCENDING' }], limit: 50 }).then(d => d.map(x => ({ id: x.name.split('/').pop(), f: x.fields || {} }))); }
+  function chatMsgs(tid) { return fq({ from: [{ collectionId: 'msgs' }], parent: FBP + '/chats/' + tid, orderBy: [{ field: { fieldPath: 'ts' }, direction: 'ASCENDING' }], limit: 200 }).then(d => d.map(x => ({ f: x.fields || {} }))); }
+  async function chatSend(tid, from, text, name) {
+    const ts = new Date().toISOString(), cut = text.slice(0, 500);
+    const first = { fields: { name: { stringValue: name || 'طالب' }, last: { stringValue: cut.slice(0, 120) }, lastTs: { timestampValue: ts }, unread: { integerValue: 0 }, ts: { timestampValue: ts } } };
+    await fetch(FB + '/chats/' + tid, { method: 'PATCH', body: JSON.stringify(first) });
+    await fetch(FB + '/chats/' + tid + '/msgs', { method: 'POST', body: JSON.stringify({ fields: { from: { stringValue: from }, text: { stringValue: cut }, ts: { timestampValue: ts } } }) });
+    await fetch(FB + '/chats/' + tid + '?updateMask.fieldPaths=last&updateMask.fieldPaths=lastTs', { method: 'PATCH', body: JSON.stringify({ fields: { last: { stringValue: cut.slice(0, 120) }, lastTs: { timestampValue: ts } } }) });
+    if (from === 's') await fetch(FB + ':commit', { method: 'POST', body: JSON.stringify({ writes: [{ transform: { document: FBP + '/chats/' + tid, fieldTransforms: [{ fieldPath: 'unread', increment: { integerValue: 1 } }] } }] }) });
+  }
+  async function refreshBadge() {
+    const b = document.getElementById('fabb'); if (!b) return;
+    let n = 0;
+    try {
+      if (ADM && ADM.currentUser) { const l = await chatThreads(); n = l.reduce((s, x) => s + (+((x.f.unread && x.f.unread.integerValue) || 0)), 0); }
+      else { const m = await chatMsgs(CID()); const seen = +(store.get(seenKey()) || 0); n = m.filter(x => (x.f.from || {}).stringValue === 'a' && new Date(((x.f.ts || {}).timestampValue) || 0).getTime() > seen).length; }
+    } catch (e) {}
+    b.hidden = !n; b.textContent = n > 9 ? '9+' : String(n);
+  }
+  function closeChat() {
+    const ov = document.getElementById('chatov'); if (ov) ov.remove();
+    clearInterval(CHAT.timer); CHAT.timer = null; CHAT.tid = null;
+  }
+  async function openChat() {
+    closeChat();
+    const ov = document.createElement('div'); ov.className = 'ovl chatov'; ov.id = 'chatov';
+    ov.innerHTML = `<div class="chatw"><div class="chathead"><b id="chatt">المحادثات</b><button type="button" class="chatx" id="chatx" aria-label="قفل">✕</button></div>
+      <div class="chatbody" id="chatbody"><p class="muted">بحمّل…</p></div>
+      <div class="chatfoot" id="chatfoot" hidden><input id="chatname" class="pname" maxlength="40" placeholder="اسمك" hidden><div class="cfrow"><input id="chattext" maxlength="500" placeholder="اكتب رسالتك…"><button type="button" class="pbtn pub" id="chatsend">إرسال</button></div></div></div>`;
+    document.body.appendChild(ov);
+    ov.onclick = e => { if (e.target === ov) closeChat(); };
+    document.getElementById('chatx').onclick = closeChat;
+    document.getElementById('chatsend').onclick = chatDoSend;
+    if (ADM && ADM.currentUser) await chatList(); else await chatStudent(false);
+    CHAT.timer = setInterval(() => { if (!document.getElementById('chatov')) return; if (ADM && ADM.currentUser) { if (CHAT.tid) chatThread(CHAT.tid, true); } else chatStudent(true); }, 6000);
+  }
+  function msgHtml(m) {
+    return m.map(x => `<div class="msg ${(x.f.from || {}).stringValue === 'a' ? 'a' : 's'}"><span>${esc((x.f.text || {}).stringValue || '')}</span><time>${fmtDate((x.f.ts || {}).timestampValue)}</time></div>`).join('');
+  }
+  async function chatStudent(silent) {
+    const body = document.getElementById('chatbody'); if (!body) return;
+    let m = [];
+    try { m = await chatMsgs(CID()); } catch (e) { if (!silent) body.innerHTML = '<p class="muted">مش قادر أحمّل المحادثة دلوقتي.</p>'; return; }
+    if (!silent) document.getElementById('chatt').textContent = 'كلم مستر علي';
+    if (body.dataset.n !== String(m.length)) {
+      body.innerHTML = m.length ? msgHtml(m) : '<p class="muted">اكتب رسالتك لمستر علي وهيرد عليك في أقرب وقت 🌻</p>';
+      body.dataset.n = String(m.length);
+      body.scrollTop = body.scrollHeight;
+    }
+    const foot = document.getElementById('chatfoot'); foot.hidden = false;
+    const nmEl = document.getElementById('chatname');
+    if (nmEl) nmEl.hidden = !!store.get('ec.name');
+    store.set(seenKey(), String(Date.now()));
+    refreshBadge();
+  }
+  async function chatList() {
+    const body = document.getElementById('chatbody'); if (!body) return;
+    CHAT.tid = null;
+    document.getElementById('chatt').textContent = 'المحادثات';
+    document.getElementById('chatfoot').hidden = true;
+    let l = [];
+    try { l = await chatThreads(); } catch (e) { body.innerHTML = '<p class="muted">مش قادر أحمّل المحادثات.</p>'; return; }
+    body.innerHTML = l.length ? l.map(x => `<button type="button" class="crow" data-th="${x.id}"><b>${esc((x.f.name || {}).stringValue || 'طالب')}</b><small>${esc((x.f.last || {}).stringValue || '')}</small><span class="crowfoot"><time>${fmtDate((x.f.lastTs || {}).timestampValue)}</time>${(+((x.f.unread || {}).integerValue) || 0) ? `<i class="un">${(x.f.unread || {}).integerValue}</i>` : ''}</span></button>`).join('') : '<p class="muted">لسه مفيش محادثات.</p>';
+    body.querySelectorAll('[data-th]').forEach(b => b.onclick = () => chatThread(b.dataset.th, false));
+    body.scrollTop = 0;
+    refreshBadge();
+  }
+  async function chatThread(tid, silent) {
+    CHAT.tid = tid;
+    const body = document.getElementById('chatbody'); if (!body) return;
+    if (!silent) document.getElementById('chatt').innerHTML = '<button type="button" class="chatback" id="chatback" aria-label="رجوع">‹</button> المحادثة';
+    const bk = document.getElementById('chatback'); if (bk) bk.onclick = () => chatList();
+    let m = [];
+    try { m = await chatMsgs(tid); } catch (e) { if (!silent) body.innerHTML = '<p class="muted">مش قادر أحمّل المحادثة.</p>'; return; }
+    if (body.dataset.n !== String(m.length)) {
+      body.innerHTML = m.length ? msgHtml(m) : '<p class="muted">مفيش رسايل لسه.</p>';
+      body.dataset.n = String(m.length);
+      body.scrollTop = body.scrollHeight;
+    }
+    document.getElementById('chatfoot').hidden = false;
+    if (!silent) { await fetch(FB + '/chats/' + tid + '?updateMask.fieldPaths=unread', { method: 'PATCH', body: JSON.stringify({ fields: { unread: { integerValue: 0 } } }) }).catch(() => {}); refreshBadge(); }
+  }
+  async function chatDoSend() {
+    const t = document.getElementById('chattext'); if (!t) return;
+    const txt = (t.value || '').trim(); if (!txt) return;
+    t.disabled = true;
+    try {
+      if (ADM && ADM.currentUser) {
+        if (!CHAT.tid) return;
+        await chatSend(CHAT.tid, 'a', txt, '');
+        t.value = ''; document.getElementById('chatbody').dataset.n = '';
+        await chatThread(CHAT.tid, false);
+      } else {
+        const nmEl = document.getElementById('chatname');
+        const nm = (store.get('ec.name') || (nmEl && nmEl.value.trim()) || '').trim();
+        if (!nm) { if (nmEl) { nmEl.hidden = false; nmEl.focus(); } return; }
+        store.set('ec.name', nm);
+        await chatSend(CID(), 's', txt, nm);
+        t.value = ''; document.getElementById('chatbody').dataset.n = '';
+        await chatStudent(false);
+      }
+    } catch (e) {}
+    t.disabled = false;
+    t.focus();
+  }
+  function wireChat() {
+    const f = document.getElementById('fab'); if (!f) return;
+    f.onclick = () => openChat();
+    refreshBadge();
+    clearInterval(CHAT.bg); CHAT.bg = setInterval(refreshBadge, 25000);
+  }
+
   document.addEventListener('click', ev => {
+    if (!(ev.target.closest && ev.target.closest('[data-kb]'))) document.querySelectorAll('.kmenu').forEach(x => { x.hidden = true; });
     const pop = document.getElementById('admpop'); if (!pop || pop.hidden) return;
     const ab = document.getElementById('admb');
     if (pop.contains(ev.target) || (ab && ab.contains(ev.target))) return;
