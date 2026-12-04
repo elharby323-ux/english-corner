@@ -101,7 +101,7 @@
   }
   document.addEventListener('click', async e => {
     const t = e.target, lb = t.closest && t.closest('[data-like]'), cb = t.closest && t.closest('[data-cm]'), sd = t.closest && t.closest('[data-send]'), dl = t.closest && t.closest('[data-del]'), ad = t.closest && t.closest('[data-admin]'), rp = t.closest && t.closest('[data-rep]'), rs = t.closest && t.closest('[data-rsend]'), cl = t.closest && t.closest('[data-clike]'), pd = t.closest && t.closest('[data-pdel]'), op = t.closest && t.closest('[data-open]'), al = t.closest && t.closest('[data-admlogin]');
-    if (op) { openMedia(op.dataset.open, op.dataset.kind, +op.dataset.n || 0); return; }
+    if (op) { openMedia(op.dataset.open, op.dataset.kind, +op.dataset.n || 0, op.dataset.name || ''); return; }
     if (pd) { if (!confirm('تمسح البوست ده؟')) return; try { const tok = await ADM.currentUser.getIdToken(); const r = await fetch(FB + '/posts/' + pd.dataset.pdel, { method: 'DELETE', headers: { Authorization: 'Bearer ' + tok } }); if (!r.ok) throw 0; paintPosts(); } catch (x) { alert('ماتمسحش'); } return; }
     if (al) { try { await adminInit(true); render(); } catch (x) { alert('تسجيل المشرف ماكملش'); } return; }
     if (lb) { const k = lb.dataset.like, on = !liked(k); store.set('ec.like.' + k, on ? '1' : '0'); lb.classList.toggle('on', on); lb.setAttribute('aria-pressed', on);
@@ -253,14 +253,19 @@
   function composer() {
     const adm = !!(ADM && ADM.currentUser);
     return `<div class="card comp" id="comp">${adm ? '' : `<input id="pname" class="pname" maxlength="40" placeholder="اسمك" value="${esc(store.get('ec.name') || '')}">`}<textarea id="ptext" rows="3" maxlength="2000" placeholder="${adm ? 'اكتب حاجة لطلابك…' : 'اكتب حاجة…'}"></textarea>
-      <div class="prow"><button type="button" class="pbtn" id="pimg">📷 صورة</button><button type="button" class="pbtn" id="pvid">🎬 فيديو</button><button type="button" class="pbtn" id="plink">🔗 لينك</button><button type="button" class="pbtn pub" id="ppub">نشر</button></div>
+      <div class="prow"><button type="button" class="pbtn" id="patt" aria-expanded="false" aria-controls="pattmenu">📎 إرفاق</button><button type="button" class="pbtn pub" id="ppub">نشر</button></div>
+      <div id="pattmenu" class="attmenu" hidden>
+        <button type="button" data-att="image">📷 صورة</button><button type="button" data-att="video">🎬 فيديو</button><button type="button" data-att="file">📎 ملف</button><button type="button" data-att="link">🔗 لينك</button>
+      </div>
       <div id="plinkbox" hidden><input id="purl" dir="ltr" inputmode="url" placeholder="https://…"><input id="ptitle" maxlength="90" placeholder="عنوان اللينك (اختياري)"></div>
       <div id="pprev"></div><div id="pstat" class="muted small"></div>
-      <input type="file" id="fimg" accept="image/*" hidden><input type="file" id="fvid" accept="video/*" hidden></div>`;
+      <input type="file" id="fimg" accept="image/*" hidden><input type="file" id="fvid" accept="video/*" hidden><input type="file" id="ffile" hidden></div>`;
   }
   function paintPend() {
     const box = document.getElementById('pprev'); if (!box) return;
-    box.innerHTML = PEND ? `<div class="prev"><img src="${PEND.thumb}" alt=""><button type="button" id="pclear" aria-label="شيل">✕</button></div>` : '';
+    box.innerHTML = !PEND ? '' : (PEND.type === 'file'
+      ? `<div class="prev fileprev"><span>📎 ${esc(PEND.name)}</span><small>${Math.max(1, Math.round(PEND.size / 1024))} كيلو</small><button type="button" id="pclear" aria-label="شيل">✕</button></div>`
+      : `<div class="prev"><img src="${PEND.thumb}" alt=""><button type="button" id="pclear" aria-label="شيل">✕</button></div>`);
     const c = document.getElementById('pclear'); if (c) c.onclick = () => { PEND = null; paintPend(); const s = document.getElementById('pstat'); if (s) s.textContent = ''; };
   }
   async function prepImage(file) {
@@ -310,6 +315,7 @@
       let type = 'text', extra = {};
       if (PEND && PEND.type === 'image') { type = 'image'; extra = { thumb: { stringValue: PEND.thumb }, w: { integerValue: PEND.w }, h: { integerValue: PEND.h } }; }
       else if (PEND && PEND.type === 'video') { type = 'video'; extra = { thumb: { stringValue: PEND.thumb }, chunks: { integerValue: 0 }, dur: { integerValue: PEND.dur || 0 } }; }
+      else if (PEND && PEND.type === 'file') { type = 'file'; extra = { fname: { stringValue: PEND.name }, fsize: { integerValue: PEND.size }, chunks: { integerValue: 0 } }; }
       else if (url) { const ttl = (document.getElementById('ptitle').value || '').trim(); type = 'link'; extra = { link: { mapValue: { fields: { url: { stringValue: url }, title: { stringValue: ttl } } } } }; }
       if (!text && type === 'text') return fail('اكتب حاجة الأول');
       st('بنشر…');
@@ -320,6 +326,11 @@
       if (type === 'image') {
         const w = await fetch(FB + '/posts/' + id + '/media/full?updateMask.fieldPaths=data', { method: 'PATCH', headers: H, body: JSON.stringify({ fields: { data: { stringValue: PEND.full } } }) });
         if (!w.ok) throw new Error('media ' + w.status);
+      }
+      if (type === 'file') {
+        const n = await uploadChunks(id, PEND.file, tok);
+        const u = await fetch(FB + '/posts/' + id + '?updateMask.fieldPaths=chunks', { method: 'PATCH', headers: H, body: JSON.stringify({ fields: { chunks: { integerValue: n } } }) });
+        if (!u.ok) throw new Error('chunks ' + u.status);
       }
       if (type === 'video') {
         const n = await uploadChunks(id, PEND.file, tok);
@@ -332,12 +343,21 @@
   function wireComp() {
     const t = document.getElementById('ptext'); if (!t) return;
     const st = m => { const s = document.getElementById('pstat'); if (s) s.textContent = m; };
-    const fi = document.getElementById('fimg'), fv = document.getElementById('fvid');
-    document.getElementById('pimg').onclick = () => fi.click();
-    document.getElementById('pvid').onclick = () => fv.click();
-    document.getElementById('plink').onclick = () => { const b = document.getElementById('plinkbox'); b.hidden = !b.hidden; };
+    const fi = document.getElementById('fimg'), fv = document.getElementById('fvid'), ff = document.getElementById('ffile');
+    const menu = document.getElementById('pattmenu'), att = document.getElementById('patt'), linkbox = document.getElementById('plinkbox');
+    const shut = () => { menu.hidden = true; att.setAttribute('aria-expanded', 'false'); };
+    att.onclick = () => { menu.hidden = !menu.hidden; att.setAttribute('aria-expanded', menu.hidden ? 'false' : 'true'); };
+    menu.querySelectorAll('[data-att]').forEach(b => { b.onclick = () => {
+      const k = b.dataset.att; shut();
+      if (k === 'image') { linkbox.hidden = true; fi.click(); }
+      else if (k === 'video') { linkbox.hidden = true; fv.click(); }
+      else if (k === 'file') { linkbox.hidden = true; ff.click(); }
+      else if (!linkbox.hidden) { linkbox.hidden = true; }
+      else { linkbox.hidden = false; document.getElementById('purl').focus(); }
+    }; });
     fi.onchange = async () => { const f = fi.files[0]; if (!f) return; st('بجهّز الصورة…'); try { PEND = Object.assign({ type: 'image' }, await prepImage(f)); st('الصورة جاهزة ✓'); paintPend(); } catch (e) { st('الصورة مش راضية تتحمّل'); } fi.value = ''; };
     fv.onchange = async () => { const f = fv.files[0]; if (!f) return; if (f.size > 14 * 1048576) { st('الفيديو كبير، خليه أقل من ١٤ ميجا'); fv.value = ''; return; } st('بجهّز الفيديو…'); try { PEND = Object.assign({ type: 'video', file: f }, await prepVideo(f)); st('الفيديو جاهز ✓ (' + Math.round(f.size / 1048576) + ' ميجا)'); paintPend(); } catch (e) { st('الفيديو مش راضي يتحمّل'); } fv.value = ''; };
+    ff.onchange = async () => { const f = ff.files[0]; if (!f) return; if (f.size > 14 * 1048576) { st('الملف كبير، خليه أقل من ١٤ ميجا'); ff.value = ''; return; } PEND = { type: 'file', file: f, name: f.name || 'ملف', size: f.size }; linkbox.hidden = true; st('الملف جاهز ✓ (' + Math.max(1, Math.round(f.size / 1024)) + ' كيلو)'); paintPend(); ff.value = ''; };
     document.getElementById('ppub').onclick = publish;
     paintPend();
   }
@@ -354,6 +374,7 @@
     let media = '';
     if (type === 'image' && thumb) media = `<button type="button" class="pmedia" data-open="${id}" data-kind="image"><img loading="lazy" src="${thumb}" alt=""></button>`;
     else if (type === 'video') media = `<button type="button" class="pmedia" data-open="${id}" data-kind="video" data-n="${chunks}">${thumb ? `<img loading="lazy" src="${thumb}" alt="">` : ''}<span class="play">▶</span></button>`;
+    else if (type === 'file') media = `<button type="button" class="pfile" data-open="${id}" data-kind="file" data-n="${chunks}" data-name="${esc((f.fname && f.fname.stringValue) || 'file')}"><b>📎 ${esc((f.fname && f.fname.stringValue) || 'ملف')}</b><small>${f.fsize ? Math.max(1, Math.round(+(f.fsize.integerValue || 0) / 1024)) + ' كيلو · تحميل' : 'تحميل'}</small></button>`;
     else if (type === 'link' && lk && lk.url) media = `<a class="plink" href="${esc(lk.url.stringValue)}" target="_blank" rel="noopener"><b>🔗 ${esc((lk.title && lk.title.stringValue) || 'افتح اللينك')}</b><small>${esc(lk.url.stringValue)}</small></a>`;
     return `<article class="card pcard">${adm ? `<button type="button" class="pdel" data-pdel="${id}" aria-label="حذف البوست">✕</button>` : ''}<div class="phead"><b>${esc(author)}</b><time>${fmtDate(ts)}</time></div>${text ? `<p class="ptext">${linkify(text)}</p>` : ''}${media}${likeBtn('post_' + id)}</article>`;
   }
@@ -365,7 +386,7 @@
     const again = document.getElementById('plist'); if (!again) return;
     again.innerHTML = d.length ? d.map(postCard).join('') : `<div class="card empty"><h2>لسه مفيش حاجة هنا</h2><p class="muted">${canPost() ? 'اكتب أول بوست من فوق 🌻' : 'أول ما مستر علي ينزل حاجة هتلاقيها هنا 🌻'}</p></div>`;
   }
-  async function openMedia(id, kind, n) {
+  async function openMedia(id, kind, n, name) {
     const ov = document.createElement('div'); ov.className = 'ovl';
     ov.innerHTML = '<div class="ovin"><button type="button" class="ovx" aria-label="قفل">✕</button><p class="muted">بحمّل…</p></div>';
     document.body.appendChild(ov);
@@ -376,6 +397,12 @@
         const r = await fetch(FB + '/posts/' + id + '/media/full'); if (!r.ok) throw 0;
         const d = await r.json();
         inBox.innerHTML = `<button type="button" class="ovx" aria-label="قفل">✕</button><img class="ovimg" src="${d.fields.data.stringValue}" alt="">`;
+      } else if (kind === 'file') {
+        const parts = [];
+        for (let i = 0; i < (n || 1); i++) { const r = await fetch(FB + '/posts/' + id + '/media/c' + i); if (!r.ok) throw 0; const d = await r.json(); parts.push(unb64(d.fields.data.stringValue)); }
+        const blob = new Blob(parts, { type: 'application/octet-stream' });
+        const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name || 'file'; document.body.appendChild(a); a.click(); a.remove();
+        ov.remove(); return;
       } else {
         const parts = [];
         for (let i = 0; i < (n || 1); i++) { const r = await fetch(FB + '/posts/' + id + '/media/c' + i); if (!r.ok) throw 0; const d = await r.json(); parts.push(unb64(d.fields.data.stringValue)); }
