@@ -1,0 +1,8 @@
+/* quiz typography + layout (loaded after style.css, overrides only the quiz rules) */
+.q .qp{margin:0 0 8px;font-size:15px;line-height:1.45;font-weight:600}
+.opts{display:flex;gap:6px;flex-wrap:nowrap;align-items:stretch}
+.opt{flex:1 1 0;min-width:0;padding:8px 5px;border-radius:10px;font-family:inherit;font-weight:600;font-size:14px;line-height:1.3}
+.opts:has(.opt:nth-child(4)){flex-wrap:wrap}
+.opts:has(.opt:nth-child(4)) .opt{flex:1 1 auto;min-width:fit-content;max-width:100%}
+.qq{font-size:15px;font-weight:600;margin:0 0 10px;line-height:1.45}
+.qz .opt{text-align:center;line-height:1.3;font-size:14px;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
