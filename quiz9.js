@@ -26,3 +26,15 @@ QUIZQ.push([
     return undefined;
   };
 })();
+
+/* quizzes list hardcodes "/5" in the best-score badge; quiz 9 has 10 questions */
+(function () {
+  const total = QUIZQ[8].length;
+  const fix = () => {
+    const b = document.querySelector('a[href*="#/qz/9"] .badge');
+    if (b && /\/5$/.test(b.textContent)) b.textContent = b.textContent.replace(/\/5$/, '/' + total);
+  };
+  const app = document.getElementById('app');
+  if (app) new MutationObserver(fix).observe(app, { childList: true, subtree: true });
+  window.addEventListener('hashchange', () => setTimeout(fix, 0));
+})();
